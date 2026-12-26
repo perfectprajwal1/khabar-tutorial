@@ -84,7 +84,14 @@ let T0 = 0;
 for (const st of scen) {
   if (st.mark) { marks.push({ name: st.mark, t: Date.now() / 1000 }); LOG('mark ' + st.mark + ' ' + (Date.now() / 1000 - T0).toFixed(2) + ' frames ' + frames.length); }
   switch (st.op) {
-    case 'boot': await ev('window.__boot()'); T0 = Date.now() / 1000; break;
+    case 'boot':
+      await ev('window.__boot()');
+      // the episode number on screen comes from the episode data, never from the file name
+      if (process.env.EP_TAG) {
+        await ev('document.querySelector(".tag").textContent = ' + JSON.stringify('TUTORIAL ' + process.env.EP_TAG));
+        LOG('tag ' + process.env.EP_TAG);
+      }
+      T0 = Date.now() / 1000; break;
     case 'sleep': await sleep(st.ms); break;
     case 'move': await ev(`window.__moveTo(${JSON.stringify(st.sel)}, ${st.dur || 650})`); await sleep(100); break;
     case 'click': await ev(`window.__clickAt(${JSON.stringify(st.sel)})`); break;

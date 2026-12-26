@@ -38,13 +38,39 @@ def call(path, method='GET', body=None, raw=False):
                                                  e.read()[:600].decode('utf-8', 'replace')))
 
 
-def build():
-    tpl = TEMPLATE.read_text()
+BATCH = ROOT / 'kaggle' / 'lipsync_batch_template.py'
+AUDIO_KBPS = os.environ.get('AUDIO_KBPS', '24')
+
+
+def _squeeze(path, limit_bytes):
+    """Re-encode a narration to a mono opus small enough that the whole batch fits the cap."""
+    import tempfile, subprocess
+    out = Path(tempfile.mkdtemp()) / (Path(path).stem + '.ogg')
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(path), '-ac', '1', '-ar', '16000',
+                    '-c:a', 'libopus', '-b:a', AUDIO_KBPS + 'k', str(out)], check=True)
+    data = out.read_bytes()
+    if len(data) > limit_bytes:
+        raise SystemExit('%s is still %d bytes at %sk after re-encoding' % (path, len(data), AUDIO_KBPS))
+    return data
+
+
+def build(jobs=None):
+    """jobs: [(episode_id, audio_path)]. One job keeps the single-episode template; more than
+    one renders them all in a single GPU session, which is what makes a queue wait buy three
+    episodes instead of one."""
     photo64 = base64.b64encode(PHOTO.read_bytes()).decode()
-    audio64 = base64.b64encode(AUDIO.read_bytes()).decode()
-    code = tpl.replace('@@PHOTO@@', photo64).replace('@@AUDIO@@', audio64)
+    if not jobs or len(jobs) == 1:
+        tpl = TEMPLATE.read_text()
+        audio = _squeeze(jobs[0][1] if jobs else AUDIO, 600_000) if jobs else AUDIO.read_bytes()
+        code = tpl.replace('@@PHOTO@@', photo64).replace('@@AUDIO@@', base64.b64encode(audio).decode())
+    else:
+        tpl = BATCH.read_text()
+        budget = max(120_000, (900_000 - len(tpl) - len(photo64)) // len(jobs))
+        payload = [{'id': eid, 'b64': base64.b64encode(_squeeze(path, budget)).decode()}
+                   for eid, path in jobs]
+        code = tpl.replace('@@PHOTO@@', photo64).replace('@@JOBS@@', json.dumps(payload))
     if len(code) > 950_000:
-        raise SystemExit('kernel source %d bytes, over the 1 MB cap; shrink the audio' % len(code))
+        raise SystemExit('kernel source %d bytes, over the 1 MB cap; lower AUDIO_KBPS' % len(code))
     return code
 
 
@@ -59,13 +85,14 @@ def status():
         raise
 
 
-def push():
+def push(jobs=None):
     st = status()
     print('status before push:', st)
     if st in ('queued', 'running'):
         raise SystemExit('a session is already %s; not starting a second one' % st)
-    code = build()
-    print('kernel source %.2f MB' % (len(code) / 1e6))
+    code = build(jobs)
+    print('kernel source %.2f MB, jobs %s' % (len(code) / 1e6,
+          ', '.join(j[0] for j in jobs) if jobs else AUDIO.name))
     body = {'slug': '%s/%s' % (OWNER, SLUG), 'newTitle': 'khabar-tutorial-lipsync',
             'text': code, 'language': 'python', 'kernelType': 'script',
             'isPrivate': True, 'enableGpu': True, 'enableTpu': False, 'enableInternet': True,
@@ -96,7 +123,15 @@ def collect(outdir):
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
     if cmd == 'push':
-        push()
+        eps = [x for x in sys.argv[2:] if not x.startswith('-')]
+        if len(eps) > 1:
+            jobs = [(e, ROOT / 'tutorial' / 'voice' / ('%s-narration.mp3' % e)) for e in eps]
+            for e, p in jobs:
+                if not p.is_file():
+                    raise SystemExit('no narration for %s at %s' % (e, p))
+            push(jobs)
+        else:
+            push()
     elif cmd == 'status':
         print(json.dumps({'status': status()}))
     elif cmd == 'collect':

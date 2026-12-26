@@ -43,12 +43,21 @@ def marks(rec):
 
 
 def narration(spec, rec, out_wav):
-    """Place every voice line at its mark and write one track the band and the mux both use."""
-    mk = marks(rec)
-    lines = []
-    for line in spec['voice']:
-        at = line['start'] if 'start' in line else mk[line['mark']] + line.get('offset', 0.0)
-        lines.append((T / 'voice' / line['file'], at))
+    """Place every voice line and write one track the band and the mux both use.
+
+    The audio leads. If the episode has a planned timeline, the starts come from it and the
+    recording is checked against it; only an episode without a plan falls back to marks.
+    """
+    plan = T / 'episodes' / ('%s.timeline.json' % spec['id'])
+    if plan.is_file():
+        tl = json.loads(plan.read_text())
+        lines = [(T / 'voice' / l['file'], l['start']) for l in tl['lines']]
+    else:
+        mk = marks(rec)
+        lines = []
+        for line in spec['voice']:
+            at = line['start'] if 'start' in line else mk[line['mark']] + line.get('offset', 0.0)
+            lines.append((T / 'voice' / line['file'], at))
     total = max(a + duration(p) for p, a in lines) + 0.4
     args = ['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-t', '%.3f' % total,
             '-i', 'anullsrc=r=48000:cl=mono']
@@ -78,10 +87,18 @@ def main():
     rec = 'rec-%s' % a.episode
 
     if a.band in (None, 'push'):
-        sh(['node', 'driver.mjs', spec['page'], spec['scenario'], './' + rec])
+        env = dict(os.environ)
+        env['EP_TAG'] = spec['id'].replace('ep', '')   # the number on screen comes from the data
+        print('+ node driver.mjs %s %s (EP_TAG=%s)' % (spec['page'], spec['scenario'], env['EP_TAG']), flush=True)
+        r = subprocess.run(['node', 'driver.mjs', spec['page'], spec['scenario'], './' + rec],
+                           cwd=str(T), env=env)
+        if r.returncode != 0:
+            raise SystemExit('recording failed')
         sh(['python3', 'assemble.py', './' + rec, a.episode])
         sh(['python3', 'make_audio.py', './' + rec, a.episode])
         narration(spec, rec, T / 'voice' / ('%s-narration.wav' % a.episode))
+        if (T / 'episodes' / ('%s.timeline.json' % a.episode)).is_file():
+            sh(['python3', str(ROOT / 'scripts' / 'plan_episode.py'), a.episode, '--verify'], cwd=ROOT)
         sh(['ffmpeg', '-y', '-v', 'error', '-i', 'voice/%s-narration.wav' % a.episode,
             '-ac', '1', '-ar', '16000', '-b:a', '64k', 'voice/%s-narration.mp3' % a.episode])
         if a.no_band:
@@ -96,8 +113,15 @@ def main():
     if a.band == 'collect':
         band_dir = T / 'band' / a.episode
         sh(['python3', 'push_lipsync.py', 'collect', str(band_dir)])
-        strip = band_dir / 'esrgan_strip_1080x960.mp4'
-        band = strip if strip.exists() else band_dir / 'lipsync.mp4'
+        # a batched session writes strip_<ep>.mp4; a single session writes the two fixed names
+        for cand in (band_dir / ('strip_%s.mp4' % a.episode),
+                     band_dir / 'esrgan_strip_1080x960.mp4',
+                     band_dir / 'lipsync.mp4'):
+            if cand.exists():
+                band = cand
+                break
+        else:
+            raise SystemExit('no face band in %s' % band_dir)
         sh(['python3', 'compose_band.py', str(band),
             'videos/%s-silent.mp4' % a.episode,
             'voice/%s-narration.wav' % a.episode,

@@ -24,8 +24,33 @@ def mask(path):
     im.save(path)
 
 
+def probe(path):
+    """(duration, width, height) or (0, 0, 0) when there is no usable video stream."""
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0',
+                        '-show_entries', 'stream=width,height:format=duration',
+                        '-of', 'json', str(path)], capture_output=True, text=True)
+    try:
+        import json as _j
+        d = _j.loads(r.stdout or '{}')
+        st = (d.get('streams') or [{}])[0]
+        return float((d.get('format') or {}).get('duration') or 0), int(st.get('width') or 0), int(st.get('height') or 0)
+    except Exception:
+        return 0.0, 0, 0
+
+
 def main():
     band, top, narr, sfx, out = sys.argv[1:6]
+    # fail closed: no band, an unreadable band, or a band that does not cover the narration is
+    # not a video we publish. Silence here would ship an episode with an empty face slot.
+    if not Path(band).is_file():
+        raise SystemExit('refusing to composite: no face band at %s' % band)
+    bd, bw, bh = probe(band)
+    nd, _, _ = probe(narr)
+    if bw == 0 or bh == 0 or bd <= 0:
+        raise SystemExit('refusing to composite: %s has no usable video stream' % band)
+    if abs(bd - nd) > 0.25:
+        raise SystemExit('refusing to composite: band is %.2fs but the narration is %.2fs'
+                         % (bd, nd))
     m = Path('/tmp/band_mask.png')
     mask(m)
     # inputs: 0 top video, 1 narration, 2 sfx, 3 band, 4 mask

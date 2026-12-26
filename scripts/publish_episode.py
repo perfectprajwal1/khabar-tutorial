@@ -16,7 +16,7 @@ Nothing is sent until the URL serves a file of exactly the same size as the loca
 Secrets (repo secrets in CI, environment locally): BUFFER_API_KEY, IG_TOKEN, FB_PAGE_TOKEN,
 optionally THREADS_TOKEN, and GITHUB_TOKEN with contents:write for hosting.
 """
-import argparse, base64, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,16 +77,19 @@ def host(video, episode):
         else:
             raise SystemExit('hosting failed: %s %s' % (e.code, detail))
     public = '%s/%s' % (PAGES, name)
+    want = hashlib.sha256(data).hexdigest()
     for _ in range(60):
         try:
-            with urllib.request.urlopen(public, timeout=60) as r:
-                if int(r.headers.get('content-length') or 0) == len(data):
-                    print('hosted %s (%d bytes)' % (public, len(data)), flush=True)
-                    return public
+            with urllib.request.urlopen(public, timeout=120) as r:
+                got = hashlib.sha256(r.read()).hexdigest()
+            if got == want:
+                print('hosted %s (sha256 %s…)' % (public, want[:16]), flush=True)
+                return public
+            print('served bytes do not match yet, waiting', flush=True)
         except urllib.error.HTTPError:
             pass
         time.sleep(10)
-    raise SystemExit('Pages never served %s' % public)
+    raise SystemExit('Pages never served %s with the same sha256 as the local file' % public)
 
 
 # ---------------------------------------------------------------- buffer
@@ -230,61 +233,68 @@ def main():
     ledger = json.loads(LEDGER.read_text()) if LEDGER.is_file() else {'posts': []}
     if any(p['episode'] == a.episode for p in ledger['posts']):
         raise SystemExit('%s has already posted; the ledger says so' % a.episode)
+    need = ['GITHUB_TOKEN', 'BUFFER_API_KEY', 'IG_TOKEN']
+    missing = [n for n in need if not os.environ.get(n, '').strip()]
+    if missing:
+        raise SystemExit('refusing to publish: missing %s. Nothing was sent.' % ', '.join(missing))
     print('caption:\n%s\n' % caption)
     if a.dry:
         print('dry run: nothing sent')
         return
     url = host(a.video, a.episode)
-    results = {}
+    entry = {'episode': a.episode, 'title': a.title, 'url': url,
+             'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'results': {}}
+    ledger['posts'].append(entry)
 
-    key = os.environ.get('BUFFER_API_KEY', '').strip()
-    if key:
-        try:
-            chans = buffer_channels(key)
-            for service in ('tiktok', 'youtube'):
-                ch = chans.get(service)
-                if not ch:
-                    results[service] = {'ok': False, 'error': 'no connected %s channel' % service}
-                    continue
-                try:
-                    pid = buffer_post(key, ch, service, caption, url, a.title)
-                    results[service] = {'ok': True, 'id': pid, 'channel': ch['name']}
-                except (RuntimeError, KeyError) as e:
-                    results[service] = {'ok': False, 'error': str(e)[:300]}
-        except RuntimeError as e:
-            results['buffer'] = {'ok': False, 'error': str(e)[:300]}
-    else:
-        results['tiktok'] = results['youtube'] = {'ok': False, 'error': 'no BUFFER_API_KEY'}
+    def mark(channel, value):
+        """Record one channel's outcome the moment it is known.
 
-    tok = os.environ.get('IG_TOKEN', '').strip()
-    if tok:
-        for name, fn in (('instagram', instagram), ('facebook', facebook)):
+        A crash between Buffer and Meta must leave the ledger saying exactly what went out,
+        so a rerun reposts nothing that already landed and finishes what did not.
+        """
+        entry['results'][channel] = value
+        LEDGER.parent.mkdir(parents=True, exist_ok=True)
+        LEDGER.write_text(json.dumps(ledger, ensure_ascii=False, indent=1), encoding='utf-8')
+        print('%s: %s' % (channel, 'ok' if value.get('ok') else 'refused: %s' % value.get('error')), flush=True)
+
+    key = os.environ['BUFFER_API_KEY']
+    try:
+        chans = buffer_channels(key)
+        for service in ('tiktok', 'youtube'):
+            ch = chans.get(service)
+            if not ch:
+                mark(service, {'ok': False, 'error': 'no connected %s channel' % service})
+                continue
             try:
-                pid, link = fn(tok, caption, url)
-                results[name] = {'ok': True, 'id': pid, 'url': link}
+                pid = buffer_post(key, ch, service, caption, url, a.title)
+                mark(service, {'ok': True, 'id': pid, 'channel': ch['name']})
             except (RuntimeError, KeyError) as e:
-                results[name] = {'ok': False, 'error': str(e)[:300]}
-    else:
-        results['instagram'] = results['facebook'] = {'ok': False, 'error': 'no IG_TOKEN'}
+                mark(service, {'ok': False, 'error': str(e)[:300]})
+    except RuntimeError as e:
+        mark('buffer', {'ok': False, 'error': str(e)[:300]})
+
+    tok = os.environ['IG_TOKEN']
+    for name, fn in (('instagram', instagram), ('facebook', facebook)):
+        try:
+            pid, link = fn(tok, caption, url)
+            mark(name, {'ok': True, 'id': pid, 'url': link})
+        except (RuntimeError, KeyError) as e:
+            mark(name, {'ok': False, 'error': str(e)[:300]})
 
     if a.threads:
         t = os.environ.get('THREADS_TOKEN', '').strip()
-        if t:
+        if not t:
+            mark('threads', {'ok': False, 'error': 'no THREADS_TOKEN'})
+        else:
             try:
                 pid, link = threads(t, caption, url)
-                results['threads'] = {'ok': True, 'id': pid, 'url': link}
+                mark('threads', {'ok': True, 'id': pid, 'url': link})
             except (RuntimeError, KeyError) as e:
-                results['threads'] = {'ok': False, 'error': str(e)[:300]}
-        else:
-            results['threads'] = {'ok': False, 'error': 'no THREADS_TOKEN'}
+                mark('threads', {'ok': False, 'error': str(e)[:300]})
+    results = entry['results']
     results['linkedin'] = {'ok': False, 'error': 'no LinkedIn credential exists for this account'}
-
-    print(json.dumps(results, ensure_ascii=False, indent=1))
-    ledger['posts'].append({'episode': a.episode, 'title': a.title, 'url': url,
-                            'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-                            'results': results})
-    LEDGER.parent.mkdir(parents=True, exist_ok=True)
     LEDGER.write_text(json.dumps(ledger, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(json.dumps(results, ensure_ascii=False, indent=1))
     ok = [k for k, v in results.items() if v.get('ok')]
     print('accepted: %s' % (', '.join(sorted(ok)) or 'none'))
     print('refused:  %s' % (', '.join(sorted(k for k in results if not results[k].get('ok'))) or 'none'))
