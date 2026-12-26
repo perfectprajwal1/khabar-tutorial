@@ -93,11 +93,17 @@
         white-space:nowrap;overflow:hidden;outline:none;background:#fff;}
   .cell.head{background:var(--ghead);font-weight:800;font-size:22px;color:#333;}
   .cell.sel{box-shadow:inset 0 0 0 3px var(--xsel);z-index:5;}
-  .cell.sel .fillhandle{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;background:var(--xsel);
+  .cell.sel .fillhandle{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;background:var(--xsel);
         border:2px solid #fff;z-index:9;cursor:crosshair;}
   .cell.filled{background:#F4FBF6;}
   .cell.flash{animation:flash .7s ease-out;}
   @keyframes flash{0%{background:#DFF3E4}100%{background:#F4FBF6}}
+  .cell.sel .fillhandle.grab{transform:scale(1.45);box-shadow:0 0 0 7px rgba(16,124,65,.35),0 0 0 2px #fff;}
+  #cur.cross{width:26px;height:26px;}
+  #cur.cross svg{display:none;}
+  #cur.cross:before,#cur.cross:after{content:"";position:absolute;left:50%;top:50%;background:#111;border-radius:2px;}
+  #cur.cross:before{width:4px;height:26px;transform:translate(-50%,-50%);}
+  #cur.cross:after{width:26px;height:4px;transform:translate(-50%,-50%);}
   .selrange{position:absolute;border:2px dashed var(--xsel);background:rgba(16,124,65,.06);pointer-events:none;z-index:8;display:none;}
 
   .tabbar{height:56px;background:#F3F3F3;border-top:1px solid #C9C9C9;display:flex;align-items:flex-end;gap:6px;padding:0 16px;}
@@ -634,8 +640,8 @@ function drawRange(from, to){
   sr.style.width = (Math.max(a.right,b.right)-Math.min(a.left,b.left))+'px';
   sr.style.height = (Math.max(a.bottom,b.bottom)-Math.min(a.top,b.top))+'px';
 }
-function fillDown(from, to){
-  document.getElementById('selrange').style.display='none';
+function fillDown(from, to, quiet){
+  if(!quiet) document.getElementById('selrange').style.display='none';
   const src = model[from];
   if(!src) return;
   const c = from.match(/[A-Z]+/)[0];
@@ -652,8 +658,7 @@ function fillDown(from, to){
     el.classList.add('filled','flash');
     setTimeout(()=>el.classList.remove('flash'), 800);
   }
-  select(to, false);
-  namebox.textContent = from+':'+to;
+  if(!quiet){ select(to, false); namebox.textContent = from+':'+to; }
 }
 
 /* ---------- end card ---------- */
@@ -705,6 +710,17 @@ window.__clickAt = (sel) => {
   ripple(t.x,t.y);
   return true;
 };
+window.__grab = async (sel, hold=700) => {
+  // move onto the fill handle, make it read as grabbed, and show the fill-handle cursor
+  const t = center(sel);
+  await window.__moveTo(sel, 550);
+  const el = document.querySelector(sel);
+  if(el) el.classList.add('grab');
+  cur.classList.add('cross');
+  setCur(t.x, t.y);
+  await new Promise(r=>setTimeout(r, hold));
+  return true;
+};
 window.__drag = async (fromSel, toSel, dur=900) => {
   const a = center(fromSel), b = center(toSel);
   const startEl = document.elementFromPoint(a.x,a.y) || document.querySelector(fromSel);
@@ -718,6 +734,13 @@ window.__drag = async (fromSel, toSel, dur=900) => {
       const x = a.x+(b.x-a.x)*e, y = a.y+(b.y-a.y)*e;
       setCur(x,y);
       document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0}));
+      // the formula lands in each row as the pointer passes over it, not all at once at the end
+      const under = document.elementFromPoint(x,y);
+      const cell = under && under.closest ? under.closest('.cell') : null;
+      if(cell && dragFrom && cell.dataset.ref !== dragFrom){
+        const col = dragFrom.match(/[A-Z]+/)[0];
+        if(cell.dataset.ref.startsWith(col)) fillDown(dragFrom, cell.dataset.ref, true);
+      }
       if(p<1) requestAnimationFrame(step); else res(true);
     }
     requestAnimationFrame(step);

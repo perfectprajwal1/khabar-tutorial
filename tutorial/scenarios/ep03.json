@@ -58,10 +58,22 @@
     "ms": 600
   },
   {
+    "op": "move",
+    "sel": "#cell-C2 .fillhandle",
+    "dur": 650,
+    "mark": "toHandle"
+  },
+  {
+    "op": "grab",
+    "sel": "#cell-C2 .fillhandle",
+    "hold": 900,
+    "mark": "grabHandle"
+  },
+  {
     "op": "drag",
     "from": "#cell-C2 .fillhandle",
     "to": "#cell-C6",
-    "dur": 950,
+    "dur": 1100,
     "mark": "dragFill"
   },
   {

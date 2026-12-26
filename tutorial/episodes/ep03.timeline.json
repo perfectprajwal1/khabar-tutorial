@@ -8,31 +8,35 @@
   },
   {
    "file": "ep03-L2.wav",
-   "start": 7.9,
-   "end": 10.751
+   "start": 8.02,
+   "end": 10.871
   },
   {
    "file": "ep03-L3.wav",
-   "start": 13.9,
-   "end": 23.151
+   "start": 13.96,
+   "end": 23.211
   },
   {
    "file": "ep03-L4.wav",
-   "start": 24.3,
-   "end": 30.711
+   "start": 26.04,
+   "end": 32.451
   },
   {
    "file": "ep03-L5.wav",
-   "start": 33.0,
-   "end": 39.451
+   "start": 35.65,
+   "end": 42.101
+  },
+  {
+   "file": "ep03-L7.wav",
+   "start": 44.1,
+   "end": 48.151
   },
   {
    "file": "ep03-L6.wav",
-   "start": 41.5,
-   "end": 49.951
+   "start": 48.43,
+   "end": 56.881
   }
  ],
  "beats": [],
- "duration": 54.4,
- "note": "derived from the recorded marks the approved cut was placed on"
+ "duration": 57.2
 }

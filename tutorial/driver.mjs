@@ -97,6 +97,7 @@ for (const st of scen) {
     case 'click': await ev(`window.__clickAt(${JSON.stringify(st.sel)})`); break;
     case 'type': await typeText(st.text, st.delay || 110); break;
     case 'key': await pressEnter(); break;
+    case 'grab': await ev(`window.__grab(${JSON.stringify(st.sel)}, ${st.hold || 700})`); break;
     case 'drag': await ev(`window.__drag(${JSON.stringify(st.from)}, ${JSON.stringify(st.to)}, ${st.dur || 900})`); break;
     case 'eval': await ev(st.expr); break;
     default: throw new Error('unknown op ' + st.op);
