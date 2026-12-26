@@ -1,0 +1,16 @@
+{
+  "name": "khabar-tutorial",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nepali Excel tutorial reels: scripted browser recording, KM red, Sadachbia voice",
+  "type": "module",
+  "scripts": {
+    "record": "node driver.mjs ep02.html scenarios/ep02.json ./rec",
+    "assemble": "python3 assemble.py ./rec episode",
+    "sfx": "python3 make_audio.py ./rec episode",
+    "shot": "node shot.mjs ep02.html ./shot.png"
+  },
+  "dependencies": {
+    "chrome-remote-interface": "^0.33.3"
+  }
+}

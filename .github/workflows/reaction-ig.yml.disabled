@@ -1,0 +1,49 @@
+name: reaction reel to Instagram (one post)
+
+# main 2026-12-20: one reaction reel, posted to the Khabar Minute Instagram through the same
+# Meta route and the same IG account the constitution reels use (scripts/meta_publish.py,
+# IG_TOKEN). Nothing here touches the reel chain, its ledger or its queue: it is a separate
+# workflow, it takes the file's public URL and the caption as inputs, and it posts once.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: public https URL of the mp4
+        required: true
+        type: string
+      caption:
+        description: the caption, first line
+        required: true
+        type: string
+      credit:
+        description: the credit line, on its own line after the caption
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reaction-instagram
+  cancel-in-progress: false
+
+jobs:
+  instagram:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish through the reaction rule, then read it back
+        # main 2026-12-20, permanent: a reaction reel never goes to a Khabar Minute account.
+        # This step cannot post to one even if it tried: scripts/reaction_publish.py checks the
+        # reaction destination map and the account the token speaks for, and refuses with the
+        # reason when either is missing or is Khabar Minute. Until pk names the accounts the food
+        # reactions belong on, the map has no destination and this refuses every time.
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          URL: ${{ inputs.url }}
+          CAPTION: ${{ inputs.caption }}
+          CREDIT: ${{ inputs.credit }}
+        run: |
+          python3 scripts/reaction_publish.py --network instagram \
+            --url "$URL" --caption "$CAPTION" --credit "$CREDIT"

@@ -1,0 +1,381 @@
+name: Samvidhan auto reel
+
+# Two reels a day, 8 AM and 7 PM Nepal time (02:15 and 13:15 UTC). One run makes one reel:
+# pick an article, write the script, voice it, build the cards, join the face on Kaggle,
+# check the joined file, then publish if publishing is armed.
+#
+# A reel that fails any check never publishes. The failing step prints one line naming the
+# check and its number, and the run stops there.
+#
+# Nothing here is allowed to invent law: the quote comes from articles.json, which is
+# copied off the Nepal Law Commission's PDF by a person.
+
+on:
+  # pk via main 2026-12-19: the chain runs continuously - a run that succeeds starts the next
+  # one itself - and a scheduler only ever restarts a broken chain. It is not the normal way a
+  # run starts.
+  #
+  # main 2026-12-20: the schedule moved out of this file. GitHub dropped seven of eleven slots
+  # in one night, so `.github/workflows/tick.yml` now owns the clock: a tick starts a build when
+  # one is due and dispatches the next tick itself, and its cron only restarts that loop. This
+  # workflow starts by workflow_dispatch - from the tick, from step 10 below, or by hand.
+  workflow_dispatch:
+    inputs:
+      watchdog:
+        description: 'yes means the run is the watchdog: it stays quiet unless the chain is idle'
+        required: false
+        default: 'no'
+        type: string
+      article:
+        description: 'Article number to force (for example २४). Empty picks from the queue.'
+        required: false
+        type: string
+      publish:
+        description: 'publish only if this says yes AND the repo variable PUBLISH_ENABLED is true'
+        required: false
+        default: 'no'
+        type: string
+
+permissions:
+  contents: write      # the used marker in articles.json and the posted ledger
+  actions: write       # a successful run dispatches the next one
+
+concurrency:
+  group: samvidhan-auto-reel
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 0. The watchdog stays quiet unless the chain is idle
+        if: ${{ github.event_name == 'schedule' || inputs.watchdog == 'yes' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # main 2026-12-19: .[1] could be this very run, and then the watchdog reads itself
+          # as "not idle" and stays quiet, turning a two-hour watchdog into four.
+          # main 2026-12-19: gh run list --jq does not take jq's own option flags, and the
+          # call below answered 'unknown command "me"' and failed the step on every scheduled
+          # run, so the two-hour watchdog never once looked at the chain. The run id is numeric
+          # and safe to interpolate into the filter.
+          LAST=$(gh run list --workflow auto-reel.yml --limit 5 \
+            --json databaseId,status,conclusion,createdAt \
+            --jq "[.[] | select((.databaseId|tostring) != \"$GITHUB_RUN_ID\")] | .[0] // {}")
+          echo "previous run: $LAST"
+          # main 2026-12-19: status is always in_progress/queued/completed, so the old
+          # success test could never fire. The conclusion is what says how it ended.
+          export LAST_RUN_STATUS=$(echo "$LAST" | python3 -c 'import json,sys; d=json.load(sys.stdin); print((d.get("conclusion") if d.get("status") == "completed" else d.get("status")) or "")')
+          export LAST_RUN_AT=$(echo "$LAST" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("createdAt") or "")')
+          DECISION=$(python3 scripts/chain.py watchdog | tee /dev/stderr | tail -1)
+          case "$DECISION" in
+            "WATCHDOG start:"*) echo "the watchdog starts the chain" ;;
+            *) echo "quiet: $DECISION"; exit 0 ;;
+          esac
+
+      - name: Tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python3 -m pip install --user --break-system-packages numpy pillow kaggle
+
+      - name: 0b. The article bank matches the PDF, before anything is built
+        # The bank is data a run trusts: a quote that is not the printed clause, or a clause
+        # the law card cannot set, would cost a voice and a render and then stop. This is the
+        # same check as tests/test_articles.py, run before the pick.
+        run: python3 scripts/verify_articles.py
+
+      - name: 1. Pick the article
+        id: pick
+        run: |
+          python3 scripts/pick_article.py --claim-run "${{ github.run_id }}" \
+            --article "${{ inputs.article }}" > art.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          a = json.load(open('art.json'))
+          print('number=%s' % a['number'])
+          print('slug=dhara%s' % a['number'].translate(str.maketrans('०१२३४५६७८९', '0123456789')))
+          PY
+
+      - name: 1b. Push the claim now
+        # main 2026-12-19: the claim lived on the runner's disk until step 8, which runs
+        # after every check. A run that failed anywhere left no claim, so the next run
+        # picked the same article again, every two hours, for as long as it kept failing.
+        # main 2026-12-20: the build is counted here too, in assets/builds.json, because this
+        # is the point a run commits to building an article. The ceiling in scripts/chain.py
+        # is two builds a day, so the hourly cron cannot keep a build in the air all day.
+        run: |
+          python3 scripts/chain.py note-build --kind started
+          git config user.name "samvidhan bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add articles.json assets/builds.json
+          git diff --cached --quiet && exit 0
+          git commit -m "reel: claim article ${{ steps.pick.outputs.number }}"
+          git push origin main || { git pull --rebase --autostash origin main && git push origin main; }
+
+      - name: 2. Write the script, at the class 6 standard
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 scripts/write_script.py "stories/${{ steps.pick.outputs.slug }}" \
+            --article-file art.json
+
+      - name: 3. Voice it, one request
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 scripts/voice.py "stories/${{ steps.pick.outputs.slug }}"
+
+      - name: 3a. Word times for the take
+        # The aligner fits the cards to the voice. Energy valleys say where somebody stopped,
+        # not where a word is, so the take's own word times are written here and used first.
+        # A failure here never fails the run: the aligner falls back to its rate path.
+        run: |
+          # The transcriber died on every run with "open() got an unexpected keyword argument
+          # 'metadata_errors'". That is PyAV's open, not fsspec: faster-whisper 1.2.1 calls
+          # av.open(..., metadata_errors="ignore") and av 19 dropped the keyword, so pip's
+          # "latest av" was the thing breaking the aligner. av 17 takes it and transcribes the
+          # take; av is pinned below 19 and the version is printed so the log shows what ran.
+          python3 -m pip install --user --break-system-packages faster-whisper "av>=13,<19"
+          python3 -c "import av, faster_whisper; print('av', av.__version__, 'faster-whisper', faster_whisper.__version__)"
+          python3 scripts/hear.py "stories/${{ steps.pick.outputs.slug }}"
+
+      - name: 3b. Every card boundary gets a real pause, on the word times
+        # main 2026-12-19: the धारा २३ take read its last two cards as one breath (80 ms
+        # between them), the aligner split that dip and the independent detector merged it, and
+        # the sync gate refused the build at 470 ms and 280 ms. This widens the short dips the
+        # take already has to 450 ms, so both methods agree on the edge. It only inserts
+        # silence inside silence: a boundary with no dip is left alone and reported.
+        #
+        # main 2026-12-20: it runs after the word times now, not before. Before them it found
+        # its boundaries with the rate fallback while the build found them with the take's own
+        # words, and on धारा २५ it spliced 250 ms of silence into the middle of the law card's
+        # speech at 20.41 s - a card edge the words say is not there. With heard.json present
+        # it widens the real boundaries, and it moves the word times after each cut by the
+        # amount it inserted.
+        run: python3 -m pipeline.pauses "stories/${{ steps.pick.outputs.slug }}"
+
+      - name: 4. Build the cards and the mix
+        run: |
+          python3 -m pipeline.build_reel "stories/${{ steps.pick.outputs.slug }}/story.json" \
+            --out "out/${{ steps.pick.outputs.slug }}"
+
+      - name: 5a. The presenter still is a portrait, and it is framed on the face
+        run: python3 -m pipeline.face assets/face/esrgan_frame.png --crop-to assets/face/presenter_face.png
+
+      - name: 5. Join the presenter face on Kaggle (one session at a time)
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          # main 2026-12-20: this is the moment the day's GPU budget is spent, so the join is
+          # counted here and the ceiling in scripts/chain.py is on joins, not on attempts.
+          python3 scripts/chain.py note-build --kind joined
+          python3 scripts/kaggle_push_bearer.py wait assets/face/presenter_face.png \
+            "stories/${{ steps.pick.outputs.slug }}/voice.ogg" \
+            "out/${{ steps.pick.outputs.slug }}/face" --max-wait-min 110
+
+      - name: 6. Composite the finished reel
+        run: |
+          python3 -m pipeline.composite --build "out/${{ steps.pick.outputs.slug }}" \
+            --presenter "out/${{ steps.pick.outputs.slug }}/face/esrgan_strip_1080x960.mp4" \
+            --out "out/${{ steps.pick.outputs.slug }}/reel.mp4"
+
+      - name: 7. Every check, on the joined file
+        run: |
+          python3 scripts/check_reel.py "stories/${{ steps.pick.outputs.slug }}" \
+            "out/${{ steps.pick.outputs.slug }}/reel.mp4"
+
+      - name: 8. Keep the story
+        # main 2026-12-19: --mark used to run here, before hosting and publishing.
+        # A hosting or Buffer failure then burned the article with nothing posted.
+        # The story is committed now; the article is marked used in step 9c.
+        run: |
+          git config user.name "samvidhan bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add "stories/${{ steps.pick.outputs.slug }}"
+          git diff --cached --quiet && exit 0
+          git commit -m "reel: story ${{ steps.pick.outputs.slug }}"
+          git push origin main || { git pull --rebase --autostash origin main && git push origin main; }
+
+      - name: 8b. Host the reel where Buffer can fetch it
+        # Hosting is not publishing: the mp4 and its URL exist so a person can watch the reel
+        # before anything goes to the accounts. It runs whenever the checks passed.
+        id: host
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/host_reel.py "out/${{ steps.pick.outputs.slug }}/reel.mp4" \
+            "${{ github.run_id }}" > host.log 2>&1 || { cat host.log; exit 1; }
+          cat host.log
+          grep -E '^(url|file)=' host.log >> "$GITHUB_OUTPUT"
+
+      - name: 8c. Put this article on the channel page
+        # main 2026-12-19: the page is the link in the bio. Every reel adds its article, with
+        # the article's own text, the plain meaning, the steps where the article gives them,
+        # and this reel's link. Newest first is the page's own ordering.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/cover.py "stories/${{ steps.pick.outputs.slug }}" \
+            --reel "${{ steps.host.outputs.url }}"
+          python3 scripts/site.py
+          python3 scripts/host_page.py site/index.html
+          git config user.name "samvidhan bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add assets/covered.json site/index.html
+          git commit -m "page: article ${{ steps.pick.outputs.number }}" || true
+          git push origin main || { git pull --rebase --autostash origin main && git push origin main; }
+
+      - name: 8d. A post Buffer put in error goes back in the queue
+        # main 2026-12-20: २४'s YouTube sat in Buffer in error from 08:00 while our ledger still
+        # called it scheduled. The channel enforces one post a day and the lane counted a ledger.
+        # Every run reads Buffer's own queue now and moves any post in error to the next free slot
+        # on its channel, printing the move; nothing is created and nothing is deleted.
+        # main 2026-12-21: the same pass writes Buffer's status back into scheduled/<slug>.json
+        # wherever the two disagree, and commits it, because a record that disagrees with the
+        # channel is how that failure hid in the first place.
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          if [ -z "${BUFFER_API_KEY:-}" ]; then
+            echo "no Buffer key in this run: nothing to reconcile"
+            exit 0
+          fi
+          python3 scripts/buffer_queue.py --requeue | tee -a "$GITHUB_STEP_SUMMARY"
+          git config user.name "samvidhan bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add scheduled || true
+          git diff --cached --quiet || git commit -m "queue: the record takes Buffer's status"
+          git diff --cached --quiet || git push origin main || { git pull --rebase --autostash origin main && git push origin main; }
+
+      - name: 9. Publish, only when it is armed
+        # main 2026-12-26: this read `event_name == 'schedule' || inputs.publish == 'yes'`, and
+        # the cron moved out of this file into tick.yml on 20 Dec. Every tick-started build is
+        # therefore a workflow_dispatch with no publish input, so no build has published since
+        # the move: the reels were built, kept, and the channels went dark. A build that is not
+        # told `publish=no` now publishes, and the repo variable stays the master switch.
+        if: ${{ vars.PUBLISH_ENABLED == 'true' && inputs.publish != 'no' }}
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          python3 scripts/publish.py "stories/${{ steps.pick.outputs.slug }}" \
+            "out/${{ steps.pick.outputs.slug }}/reel.mp4" \
+            --url "${{ steps.host.outputs.url }}"
+
+      - name: 9c. Mark the article used, now that the post exists
+        if: success()
+        run: |
+          # main 2026-12-19: this ran even when publishing never happened (unarmed, or
+          # publish=no), so an unposted article was burned. Only a row in the ledger counts.
+          if ! python3 - "${{ steps.pick.outputs.number }}" <<'PY'
+          import json, sys
+          number = sys.argv[1]
+          ledger = json.load(open('assets/posted.json', encoding='utf-8'))
+          rows = [r for r in ledger.get('posts') or [] if r.get('article') == number]
+          sys.exit(0 if any(r.get('posted') for r in rows) else 1)
+          PY
+          then
+            echo "nothing posted for ${{ steps.pick.outputs.number }}; the article is not marked used"
+            exit 0
+          fi
+          python3 scripts/pick_article.py --mark "${{ steps.pick.outputs.number }}"
+          git config user.name "samvidhan bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add articles.json
+          git diff --cached --quiet && exit 0
+          git commit -m "reel: article ${{ steps.pick.outputs.number }} used"
+          git push origin main || { git pull --rebase --autostash origin main && git push origin main; }
+
+      - name: 9d. Instagram and Threads through the Meta app
+        # main 2026-12-19: Facebook stays on Buffer, so the schedule a person reads in
+        # Buffer is the whole schedule. This posts the two channels Buffer does not
+        # carry, from the same caption and the same ledger, and skips a channel already
+        # on it. META_ENABLED is a repo variable so it can be armed separately.
+        if: ${{ vars.META_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.publish == 'yes') }}
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: |
+          python3 scripts/meta_publish.py "stories/${{ steps.pick.outputs.slug }}" \
+            --url "${{ steps.host.outputs.url }}"
+
+      - name: 9b. Record what was scheduled, and push it
+        # The ledger says which slot is taken, so the next run does not reuse it, and
+        # scheduled/<slug>.json is what a person reads before the post goes live: the script
+        # line by line, the hosted URL, the exact time on each channel, and the id to pull.
+        if: ${{ always() && hashFiles('scheduled/*.json') != '' }}
+        run: |
+          git config user.name "samvidhan bot"
+          git config user.email "bot@users.noreply.github.com"
+          # main 2026-12-20: the channel list publish.py caches is committed with the ledger,
+          # so the next pass does not pay two Buffer calls to fetch it again.
+          git add assets/posted.json assets/builds.json scheduled
+          [ -f assets/buffer_channels.json ] && git add assets/buffer_channels.json || true
+          git commit -m "scheduled: article ${{ steps.pick.outputs.number }}" || true
+          git push origin main || { git pull --rebase --autostash origin main && git push origin main; }
+          echo "### Scheduled, not yet live" >> "$GITHUB_STEP_SUMMARY"
+          for f in scheduled/*.json; do
+            # main 2026-12-19: the loop reads every file in scheduled/, and a file that
+            # is not a per-article record has no "article" key, so it died with
+            # KeyError: 'article' on a run that had posted nothing. The summary lives in
+            # its own script now, and it skips what is not a record.
+            python3 scripts/scheduled_summary.py "$f" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Publish is unarmed
+        # the inverse of step 9, kept in step with it so a run never both publishes and says
+        # it did not
+        if: ${{ !(vars.PUBLISH_ENABLED == 'true' && inputs.publish != 'no') }}
+        run: |
+          echo "PUBLISH NOT ARMED: the reel is built and kept, not posted." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 10. Start the next reel, if this one finished
+        # The chain is continuous: a run that got all the way here starts the next one itself.
+        # A run that failed never reaches this step, so a broken chain cannot keep consuming
+        # articles and GPU hours; the watchdog restarts it once it is fixed or idle.
+        if: ${{ success() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/chain.py should-start || { echo 'the chain is holding, no new reel'; exit 0; }
+          gh workflow run auto-reel.yml --ref main -f publish=yes -f watchdog=no
+          echo 'next run dispatched' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 11. Release the claim if this run failed anywhere
+        # main 2026-12-20: this step used to sit right after the claim, where `if: failure()` had
+        # already been decided - so a run that died later, in the build or in a check, left its
+        # article claimed forever and the next run walked past it. Run 50569166592 failed in step
+        # 4 and २५ stayed claimed. It lives at the end of the job now, where "did this run fail"
+        # is a question with a real answer.
+        # main 2026-12-21: only a run that got as far as picking an article releases one. A run
+        # that died in the pick itself has nothing to release, and releasing it counted a failure
+        # against an article the run never touched - one article burned per run while the pick was
+        # broken.
+        if: failure() && steps.pick.outputs.number != ''
+        run: |
+          python3 scripts/pick_article.py --release "${{ steps.pick.outputs.number }}" || true
+          git add articles.json || true
+          git diff --cached --quiet && exit 0
+          git config user.name "samvidhan bot"
+          git config user.email "bot@users.noreply.github.com"
+          git commit -m "reel: release the claim on article ${{ steps.pick.outputs.number }}" || true
+          git push origin main || { git pull --rebase --autostash origin main && git push origin main; }
+
+      - name: Upload the reel
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ steps.pick.outputs.slug }}
+          path: |
+            out/${{ steps.pick.outputs.slug }}/reel.mp4
+            out/${{ steps.pick.outputs.slug }}/mix_final.wav
+            out/${{ steps.pick.outputs.slug }}/build.json
+            stories/${{ steps.pick.outputs.slug }}/story.json
+            stories/${{ steps.pick.outputs.slug }}/voice.ogg
+            stories/${{ steps.pick.outputs.slug }}/heard.json
+            stories/${{ steps.pick.outputs.slug }}/voice.before-pauses.wav
+          retention-days: 14
+          if-no-files-found: warn

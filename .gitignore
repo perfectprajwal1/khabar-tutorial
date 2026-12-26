@@ -1,0 +1,11 @@
+node_modules/
+rec/
+rec-*/
+videos/
+*.mp4
+*.wav
+shot.png
+check/
+__pycache__/
+*.pyc
+.DS_Store

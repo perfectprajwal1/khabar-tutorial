@@ -1,0 +1,148 @@
+[
+  {
+    "op": "boot"
+  },
+  {
+    "op": "sleep",
+    "ms": 5900
+  },
+  {
+    "op": "move",
+    "sel": "#cell-F2",
+    "dur": 700,
+    "mark": "moveF2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-F2",
+    "mark": "clickF2"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "type",
+    "text": "=VLOOKUP(E2,$A$2:$C$6,2,0)",
+    "delay": 110,
+    "mark": "typeF"
+  },
+  {
+    "op": "sleep",
+    "ms": 2000
+  },
+  {
+    "op": "key",
+    "mark": "enter1"
+  },
+  {
+    "op": "sleep",
+    "ms": 1800
+  },
+  {
+    "op": "sleep",
+    "ms": 7600
+  },
+  {
+    "op": "move",
+    "sel": "#cell-F2",
+    "dur": 500,
+    "mark": "reselectF2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-F2"
+  },
+  {
+    "op": "sleep",
+    "ms": 600
+  },
+  {
+    "op": "drag",
+    "from": "#cell-F2 .fillhandle",
+    "to": "#cell-F6",
+    "dur": 950,
+    "mark": "dragFill"
+  },
+  {
+    "op": "sleep",
+    "ms": 1100
+  },
+  {
+    "op": "sleep",
+    "ms": 4600
+  },
+  {
+    "op": "move",
+    "sel": "#cell-E2",
+    "dur": 600,
+    "mark": "clickE2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-E2"
+  },
+  {
+    "op": "sleep",
+    "ms": 650
+  },
+  {
+    "op": "type",
+    "text": "\u092e\u093f\u0928\u093e",
+    "delay": 160,
+    "mark": "typeMina"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "key",
+    "mark": "enterMina"
+  },
+  {
+    "op": "sleep",
+    "ms": 3400
+  },
+  {
+    "op": "move",
+    "sel": "#cell-F2",
+    "dur": 500,
+    "mark": "retypeF2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-F2"
+  },
+  {
+    "op": "sleep",
+    "ms": 500
+  },
+  {
+    "op": "type",
+    "text": "=VLOOKUP(E2,$A$2:$C$6,2)",
+    "delay": 110
+  },
+  {
+    "op": "sleep",
+    "ms": 600
+  },
+  {
+    "op": "key",
+    "mark": "enterWrong"
+  },
+  {
+    "op": "sleep",
+    "ms": 5600
+  },
+  {
+    "op": "move",
+    "sel": "#dots",
+    "dur": 900,
+    "mark": "endHold"
+  },
+  {
+    "op": "sleep",
+    "ms": 2000
+  }
+]

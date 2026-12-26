@@ -1,0 +1,51 @@
+# Tutorial system
+
+How a Khabar Minute Excel tutorial is made, and how to add the next formula.
+
+## What it is
+
+A 45-55 second vertical video (1080x1920, 30 fps). Top of the frame is a drawn Excel window; the sheet is HTML, not a screenshot of real Excel. Below it is the caption band, then a reserved face slot. A driver drives Chrome over the DevTools protocol: real clicks, real keystrokes, real fill-handle drags. Frames are captured with timestamps, the voice is placed against those timestamps, and click and typing sounds are synthesised.
+
+Nothing here records a screen, signs into an account, or needs a human at the keyboard.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `ep01.html` | Episode 01 page: CONCATENATE. The sheet, the styling, the captions, the explain card, the end card, and the page API the driver calls. |
+| `ep02.html` | Episode 02 page: VLOOKUP. Same page with different data, columns, captions and cards, plus the face slot at 85 percent scale. |
+| `driver.mjs` | Launches Chrome, runs a scenario, captures frames, writes `rec/meta.json` (frame timestamps plus the wall-clock mark of every step). |
+| `scenarios/ep02.json` | The step list for one episode: sleep, move, click, type, key, drag, eval, each with an optional mark name. |
+| `assemble.py` | Turns captured frames into a constant 30 fps video by nearest-frame mapping, upscales to 1080x1920. |
+| `make_audio.py` | Synthesises the click and typing track from the marks in `meta.json`. |
+| `mux2.py` | Places the voice WAVs at their marks, ducks the effects, writes the final mp4. |
+| `shot.mjs` | Single still of a page, for checking a layout change without recording. |
+| `fonts/` | Mukta (SIL OFL, see `../licenses/Mukta-OFL.txt`) with a local `@font-face` sheet. |
+
+## Run it
+
+```bash
+npm install                      # chrome-remote-interface
+node driver.mjs ep02.html scenarios/ep02.json ./rec
+python3 assemble.py ./rec vlookup
+python3 make_audio.py ./rec vlookup
+python3 mux2.py ./rec vlookup      # needs the voice WAVs, see below
+```
+
+`rec/meta.json` is the contract between the steps and the voice: every mark is a wall-clock time, and `mux2.py` converts it to video time by subtracting the first frame's timestamp. Never hand-edit the timings in the mux step; move the sleep in the scenario and re-record instead.
+
+## Adding the next formula
+
+1. Copy `ep02.html` to `ep03.html`. Keep the CSS and the script; change four blocks: the `DATA` table, the `COLS` widths, the `CAPTIONS` array, and the two cards (`#anatomy`, `#endcard`). Change the headline and the `TUTORIAL 0N` tag.
+2. If the formula is not CONCATENATE or VLOOKUP, add it to the small evaluator: `parseTerm` dispatches function names, `vlookup()` is the model to copy. Absolute references (`$A$2`) are handled by `shiftRefs`, which must not shift them when a formula is filled down.
+3. Write `scenarios/ep03.json`: a sleep for the intro, then click and type the formula, a hold while the explain card is up, a drag for the fill, one beat per teaching point, and a hold for the end card. Put a `mark` on every step the voice has to land on.
+4. Record, then read the marks out of `rec/meta.json` and write the six voice lines so each fits its slot. Send the lines with the slots; the voice comes back as one WAV per line.
+5. Mux, then check two frames by eye: the explain card and the fill step. The card must not spill out of the sheet panel, and no cell text may be clipped.
+
+## Rules that keep it looking right
+
+- Captions are HTML, so `<b>` and `<code>` work; keep a sentence to two lines at 40 px.
+- The explain card sits inside the sheet panel. If a card grows, shrink the card, not the sheet.
+- Long formulas clip inside their cell (the cell is a flex item with `min-width: 0`); never let a cell widen and push the columns.
+- The voice is never time-stretched. If a line does not fit, lengthen the sleep and re-record; the video is cheap, the voice is not.
+- The face slot in `ep02.html` is 918x660 at x 81, y 1160. A 496-square clip centred in it sits at x 292, y 1332. Keep the slot empty until a lip-synced clip exists.
