@@ -104,6 +104,10 @@
   #cur.cross:before,#cur.cross:after{content:"";position:absolute;left:50%;top:50%;background:#111;border-radius:2px;}
   #cur.cross:before{width:4px;height:26px;transform:translate(-50%,-50%);}
   #cur.cross:after{width:26px;height:4px;transform:translate(-50%,-50%);}
+  #ants{position:absolute;left:0;top:0;pointer-events:none;z-index:9;display:none;}
+  #ants rect{fill:none;stroke:#107C41;stroke-width:2;stroke-dasharray:6 4;animation:march .7s linear infinite;}
+  @keyframes march{to{stroke-dashoffset:-20;}}
+  #antsHandle{position:absolute;width:18px;height:18px;background:var(--xsel);border:2px solid #fff;border-radius:2px;z-index:10;display:none;}
   .selrange{position:absolute;border:2px dashed var(--xsel);background:rgba(16,124,65,.06);pointer-events:none;z-index:8;display:none;}
 
   .tabbar{height:56px;background:#F3F3F3;border-top:1px solid #C9C9C9;display:flex;align-items:flex-end;gap:6px;padding:0 16px;}
@@ -258,6 +262,8 @@
       </div>
       <div class="rows" id="rows"></div>
       <div class="selrange" id="selrange"></div>
+      <svg id="ants"><rect x="0" y="0" width="0" height="0"/></svg>
+      <div id="antsHandle"></div>
     </div>
     <div class="tabbar">
       <div class="stab">Sheet1</div>
@@ -509,6 +515,8 @@ function setBeat(n){
 
 /* ---------- selection ---------- */
 function select(ref, edit){
+  const ants = document.getElementById('ants'), antsH = document.getElementById('antsHandle');
+  if(ants){ ants.style.display='none'; antsH.style.display='none'; }
   document.querySelectorAll('.cell.sel').forEach(e=>{
     e.classList.remove('sel');
     const fh = e.querySelector('.fillhandle'); if(fh) fh.remove();
@@ -658,7 +666,34 @@ function fillDown(from, to, quiet){
     el.classList.add('filled','flash');
     setTimeout(()=>el.classList.remove('flash'), 800);
   }
-  if(!quiet){ select(to, false); namebox.textContent = from+':'+to; }
+  if(!quiet){ keepRange(from, to); }
+}
+
+/* after the release the filled block stays selected: marching-ants border, handle at its
+   bottom-right corner, and the name box reading the range, the way Excel leaves it */
+function keepRange(from, to){
+  document.querySelectorAll('.cell.sel').forEach(e=>{
+    e.classList.remove('sel');
+    const fh = e.querySelector('.fillhandle'); if(fh) fh.remove();
+  });
+  editing = null; selected = to;
+  const gw = document.getElementById('gridwrap').getBoundingClientRect();
+  const a = cellEl(from).getBoundingClientRect(), b = cellEl(to).getBoundingClientRect();
+  const x = Math.min(a.left,b.left)-gw.left, y = Math.min(a.top,b.top)-gw.top;
+  const w = Math.max(a.right,b.right)-Math.min(a.left,b.left);
+  const h = Math.max(a.bottom,b.bottom)-Math.min(a.top,b.top);
+  const svg = document.getElementById('ants');
+  svg.style.display='block';
+  svg.setAttribute('width', gw.width); svg.setAttribute('height', gw.height);
+  const r = svg.querySelector('rect');
+  r.setAttribute('x', x-1); r.setAttribute('y', y-1);
+  r.setAttribute('width', w); r.setAttribute('height', h);
+  const hd = document.getElementById('antsHandle');
+  hd.style.display='block';
+  hd.style.left = (x + w - 9) + 'px';
+  hd.style.top  = (y + h - 9) + 'px';
+  namebox.textContent = from+':'+to;
+  ftext.textContent = (model[to] && model[to].raw) || '';
 }
 
 /* ---------- end card ---------- */

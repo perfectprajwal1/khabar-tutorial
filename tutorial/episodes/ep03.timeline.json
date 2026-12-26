@@ -8,35 +8,35 @@
   },
   {
    "file": "ep03-L2.wav",
-   "start": 8.02,
-   "end": 10.871
+   "start": 7.95,
+   "end": 10.801
   },
   {
    "file": "ep03-L3.wav",
-   "start": 13.96,
-   "end": 23.211
+   "start": 13.66,
+   "end": 22.911
   },
   {
    "file": "ep03-L4.wav",
-   "start": 26.04,
-   "end": 32.451
+   "start": 25.7,
+   "end": 32.111
   },
   {
    "file": "ep03-L5.wav",
-   "start": 35.65,
-   "end": 42.101
+   "start": 35.25,
+   "end": 41.701
   },
   {
    "file": "ep03-L7.wav",
-   "start": 44.1,
-   "end": 48.151
+   "start": 43.7,
+   "end": 47.751
   },
   {
    "file": "ep03-L6.wav",
-   "start": 48.43,
-   "end": 56.881
+   "start": 48.0,
+   "end": 56.451
   }
  ],
  "beats": [],
- "duration": 57.2
+ "duration": 56.8
 }
