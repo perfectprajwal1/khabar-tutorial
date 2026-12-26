@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<title>Excel CONCATENATE — Khabar Minute tutorial</title>
+<link rel="stylesheet" href="fonts/mukta-local.css">
+<style>
+  :root{
+    --bg:#08080A;
+    --red:#B80000;
+    --red-hot:#FF3B3B;
+    --ink:#FFFFFF;
+    --muted:#8C8C96;
+    --line:rgba(255,255,255,.10);
+    --panel:#101014;
+    --xbar:#1E1E1E;
+    --xbar2:#262626;
+    --xgreen:#217346;
+    --xsel:#107C41;
+    --grid:#FFFFFF;
+    --gline:#D8D8D8;
+    --ghead:#F1F1F1;
+    --ctext:#1A1A1A;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);}
+  body{
+    font-family:'Mukta',system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    position:relative;
+  }
+  #stage{position:absolute;inset:0;width:1080px;height:1920px;}
+  .glow{position:absolute;border-radius:50%;filter:blur(120px);opacity:.55;pointer-events:none;}
+  .glow.a{width:700px;height:700px;left:-260px;top:-220px;background:rgba(184,0,0,.55);}
+  .glow.b{width:620px;height:620px;right:-240px;bottom:-180px;background:rgba(184,0,0,.30);}
+
+  /* ---------- header ---------- */
+  header{position:absolute;left:56px;top:64px;right:56px;display:flex;align-items:flex-start;justify-content:space-between;}
+  .brand{display:flex;align-items:center;gap:18px;}
+  .brand .bar{width:8px;height:58px;background:var(--red);border-radius:4px;}
+  .brand .txt .name{font-size:40px;font-weight:800;letter-spacing:.5px;line-height:1;}
+  .brand .txt .sub{font-size:24px;font-weight:600;color:var(--muted);letter-spacing:3px;margin-top:8px;}
+  .tag{background:var(--red);color:#fff;font-size:24px;font-weight:800;letter-spacing:2px;
+       padding:12px 22px;border-radius:8px;margin-top:4px;}
+
+  /* ---------- headline ---------- */
+  .headline{position:absolute;left:56px;top:196px;right:56px;}
+  .headline .eyebrow{font-size:26px;font-weight:600;color:var(--muted);letter-spacing:1px;margin-bottom:12px;}
+  .headline h1{font-size:58px;font-weight:800;line-height:1.14;letter-spacing:-.5px;}
+  .headline h1 em{font-style:normal;color:var(--red-hot);}
+
+  /* ---------- excel window ---------- */
+  #win{position:absolute;left:40px;top:404px;width:1000px;height:696px;border-radius:18px;overflow:hidden;
+       box-shadow:0 40px 90px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08);
+       background:var(--grid);transform-origin:50% 60%;}
+  .titlebar{height:52px;background:var(--xbar);display:flex;align-items:center;gap:12px;padding:0 14px;}
+  .xicon{width:34px;height:34px;border-radius:5px;background:var(--xgreen);display:flex;align-items:center;justify-content:center;
+         font-weight:800;font-size:24px;color:#fff;}
+  .fname{font-size:24px;font-weight:600;color:#E6E6E6;}
+  .fname span{color:#9A9A9A;font-weight:400;}
+  .wbtns{margin-left:auto;display:flex;gap:22px;color:#9A9A9A;font-size:22px;}
+  .tabs{height:46px;background:var(--xbar2);display:flex;align-items:center;gap:26px;padding:0 18px;font-size:23px;color:#B9B9B9;}
+  .tabs .on{color:#fff;font-weight:700;position:relative;}
+  .tabs .on:after{content:"";position:absolute;left:0;right:0;bottom:-13px;height:3px;background:var(--xgreen);}
+  .ribbon{height:84px;background:var(--xbar2);display:flex;align-items:center;gap:14px;padding:0 18px;
+          border-bottom:1px solid #151515;}
+  .rg{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:7px;background:#333;color:#DDD;font-size:21px;font-weight:600;}
+  .rg.dim{background:#2C2C2C;color:#9E9E9E;}
+  .rg.small{padding:0 10px;font-size:20px;}
+  .sep{width:1px;height:46px;background:#3A3A3A;}
+  .fbar{height:66px;background:#F3F3F3;display:flex;align-items:center;border-bottom:1px solid #D2D2D2;}
+  .namebox{width:150px;height:100%;display:flex;align-items:center;padding-left:18px;font-size:26px;font-weight:700;
+           color:#222;border-right:1px solid #D2D2D2;background:#fff;}
+  .fx{width:56px;text-align:center;font-size:26px;font-style:italic;color:#555;font-family:Georgia,serif;}
+  .ftext{flex:1;padding:0 8px;font-size:27px;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;
+         letter-spacing:.2px;}
+  .ftext .caret{display:inline-block;width:2px;height:30px;background:#111;vertical-align:-6px;margin-left:1px;
+                animation:blink 1s steps(1,end) infinite;}
+  @keyframes blink{50%{opacity:0}}
+
+  .gridwrap{position:relative;height:392px;background:#fff;overflow:hidden;}
+  .colhead{display:flex;height:44px;background:var(--ghead);border-bottom:1px solid #C9C9C9;}
+  .colhead .corner{width:56px;border-right:1px solid #C9C9C9;background:#EDEDED;}
+  .colhead .c{display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:700;color:#4A4A4A;
+              border-right:1px solid #C9C9C9;}
+  .rows{position:relative;}
+  .row{display:flex;height:58px;}
+  .row .rn{flex:none;width:56px;display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:700;color:#4A4A4A;
+           background:var(--ghead);border-right:1px solid #C9C9C9;border-bottom:1px solid #C9C9C9;}
+  .cell{display:flex;flex:none;min-width:0;align-items:center;padding:0 10px;font-size:26px;color:var(--ctext);
+        border-right:1px solid var(--gline);border-bottom:1px solid var(--gline);position:relative;
+        white-space:nowrap;overflow:hidden;outline:none;background:#fff;}
+  .cell.head{background:var(--ghead);font-weight:800;font-size:22px;color:#333;}
+  .cell.sel{box-shadow:inset 0 0 0 3px var(--xsel);z-index:5;}
+  .cell.sel .fillhandle{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;background:var(--xsel);
+        border:2px solid #fff;z-index:9;cursor:crosshair;}
+  .cell.filled{background:#F4FBF6;}
+  .cell.flash{animation:flash .7s ease-out;}
+  @keyframes flash{0%{background:#DFF3E4}100%{background:#F4FBF6}}
+  .selrange{position:absolute;border:2px dashed var(--xsel);background:rgba(16,124,65,.06);pointer-events:none;z-index:8;display:none;}
+
+  .tabbar{height:56px;background:#F3F3F3;border-top:1px solid #C9C9C9;display:flex;align-items:flex-end;gap:6px;padding:0 16px;}
+  .stab{background:#fff;border:1px solid #C9C9C9;border-bottom:none;border-radius:8px 8px 0 0;padding:8px 26px;
+        font-size:22px;font-weight:700;color:#107C41;position:relative;}
+  .stab:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#fff;}
+  .plus{font-size:26px;color:#666;padding:0 10px 6px;}
+
+  /* ---------- anatomy card ---------- */
+  #anatomy{position:absolute;left:100px;top:700px;width:880px;padding:32px 34px 28px;border-radius:20px;
+           background:rgba(10,10,13,.985);border:1px solid rgba(255,255,255,.12);
+           box-shadow:0 30px 80px rgba(0,0,0,.7);opacity:0;transform:translateY(18px);
+           transition:opacity .45s ease,transform .45s ease;pointer-events:none;z-index:40;}
+  #anatomy.on{opacity:1;transform:translateY(0);}
+  #anatomy .cap{font-size:24px;font-weight:700;color:var(--red-hot);letter-spacing:2px;margin-bottom:18px;}
+  #anatomy .formula{font-size:34px;font-weight:800;color:#fff;letter-spacing:.5px;margin-bottom:30px;}
+  #anatomy .formula .fn{color:#7FE3A4;}
+  #anatomy .parts{display:flex;gap:14px;}
+  #anatomy .part{flex:1;background:#17171C;border-radius:14px;padding:20px 16px;border-top:3px solid var(--red);}
+  #anatomy .part .tok{font-size:30px;font-weight:800;color:#fff;margin-bottom:10px;}
+  #anatomy .part .lbl{font-size:23px;font-weight:600;color:#B7B7C0;line-height:1.25;}
+
+  /* ---------- end card ---------- */
+  #endcard{position:absolute;left:40px;top:404px;width:1000px;height:696px;border-radius:18px;
+           background:linear-gradient(160deg,#121216 0%,#0A0A0C 60%,#16090B 100%);
+           border:1px solid rgba(255,255,255,.10);box-shadow:0 40px 90px rgba(0,0,0,.7);
+           padding:70px 64px;opacity:0;transform:scale(.97);transition:opacity .5s ease,transform .5s ease;
+           z-index:60;pointer-events:none;}
+  #endcard.on{opacity:1;transform:scale(1);}
+  #endcard .kicker{display:inline-block;background:var(--red);color:#fff;font-size:23px;font-weight:800;
+                   letter-spacing:3px;padding:10px 20px;border-radius:7px;margin-bottom:12px;}
+  #endcard h2{font-size:74px;font-weight:800;letter-spacing:-1px;line-height:1;}
+  #endcard .sub{font-size:32px;font-weight:600;color:#C9C9D2;margin-top:14px;}
+  #endcard .rule{height:2px;background:rgba(255,255,255,.16);margin:18px 0;}
+  #endcard .code{background:#0A0A0C;border:1px solid rgba(255,255,255,.14);border-radius:12px;
+                 padding:14px 20px;font-size:24px;font-weight:700;color:#fff;margin-bottom:16px;}
+  #endcard .code .lbl{display:block;font-size:21px;font-weight:600;color:var(--muted);letter-spacing:1px;margin-bottom:8px;}
+  #endcard .code .fn{color:#7FE3A4;}
+  #endcard .recap{display:flex;gap:10px;margin-top:18px;}
+  #endcard .recap div{flex:1;background:#17171C;border-radius:12px;padding:16px 14px;font-size:23px;
+                      font-weight:700;color:#E4E4EA;}
+  #endcard .recap b{color:var(--red-hot);margin-right:8px;font-size:25px;}
+  #endcard .ask{margin-top:18px;display:flex;align-items:center;gap:16px;}
+  #endcard .ask .pill{background:var(--red);border-radius:999px;padding:12px 24px;font-size:23px;font-weight:800;}
+  #endcard .ask .txt{font-size:23px;font-weight:600;color:#C9C9D2;}
+
+  #anatomy .parts.four .part{flex:1;padding:18px 12px;}
+  #anatomy .parts.four .tok{font-size:26px;}
+  #anatomy .parts.four .lbl{font-size:20px;}
+  #anatomy .note{margin-top:20px;font-size:22px;font-weight:600;color:#9A9AA4;}
+  #endcard .code.ok{border-left:4px solid #3FBF6A;}
+  #endcard .code.warn{border-left:4px solid var(--red-hot);}
+  #endcard .code .zero{color:var(--red-hot);font-weight:800;}
+  #endcard .code .x{display:block;margin-top:8px;font-size:21px;color:var(--red-hot);font-weight:700;}
+  #badge{position:absolute;background:var(--red);color:#fff;font-size:24px;font-weight:800;padding:8px 18px;
+         border-radius:8px;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;z-index:70;pointer-events:none;}
+  #badge.on{opacity:1;transform:none;}
+  /* ---------- caption band ---------- */
+  #caption{position:absolute;left:56px;top:1144px;width:968px;min-height:210px;display:flex;gap:26px;
+           opacity:0;transform:translateY(10px);transition:opacity .35s ease,transform .35s ease;}
+  #caption.on{opacity:1;transform:translateY(0);}
+  #caption .rule{width:8px;border-radius:4px;background:var(--red);flex:none;}
+  #caption .body{font-size:46px;font-weight:700;line-height:1.34;letter-spacing:-.2px;}
+  #caption .body b{color:var(--red-hot);font-weight:800;}
+  #caption .body code{font-family:'Mukta',monospace;font-weight:800;background:rgba(255,255,255,.10);
+                      padding:2px 10px;border-radius:8px;font-size:42px;}
+
+  #top{position:absolute;left:0;top:0;width:1080px;height:1300px;
+       transform:translateX(81px) scale(.85);transform-origin:top left;}
+  #face{position:absolute;left:81px;top:1160px;width:918px;height:660px;border-radius:18px;
+        background:linear-gradient(170deg,#101014 0%,#0A0A0C 55%,#140A0C 100%);
+        border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(0,0,0,.55);
+        display:flex;align-items:center;justify-content:center;}
+  #face .ph{text-align:center;color:#55555E;font-size:24px;font-weight:700;letter-spacing:3px;
+            border:2px dashed rgba(255,255,255,.12);border-radius:14px;padding:24px 40px;}
+  #face .ph small{display:block;font-size:18px;font-weight:600;letter-spacing:1px;margin-top:8px;color:#40404A;}
+  /* ---------- footer ---------- */
+  footer{position:absolute;left:56px;right:56px;bottom:26px;display:flex;align-items:center;justify-content:space-between;}
+  footer .who{font-size:24px;font-weight:600;color:var(--muted);letter-spacing:1px;}
+  footer .dots{display:flex;gap:10px;}
+  footer .dots i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.22);display:block;transition:all .3s;}
+  footer .dots i.on{background:var(--red);width:34px;border-radius:6px;}
+
+  .intro{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease;}
+  body.ready .intro{opacity:1;transform:none;}
+  body.ready .d1{transition-delay:.05s}
+  body.ready .d2{transition-delay:.18s}
+  body.ready .d3{transition-delay:.32s}
+  #win{opacity:0;transform:scale(.985);transition:opacity .6s ease,transform .6s ease .3s;}
+  body.ready #win{opacity:1;transform:scale(1);}
+
+  /* ---------- scripted cursor ---------- */
+  #cur{position:fixed;left:0;top:0;width:44px;height:52px;pointer-events:none;z-index:99999;
+       transform:translate(-100px,-100px);will-change:transform;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));}
+  .ripple{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+          border:3px solid rgba(16,124,65,.95);background:rgba(16,124,65,.25);pointer-events:none;z-index:99998;
+          animation:rip .45s ease-out forwards;}
+  @keyframes rip{0%{transform:scale(.35);opacity:1}100%{transform:scale(1.5);opacity:0}}
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="top">
+  <div class="glow a"></div>
+  <div class="glow b"></div>
+
+  <header class="intro d1">
+    <div class="brand">
+      <div class="bar"></div>
+      <div class="txt">
+        <div class="name">खबर मिनेट</div>
+        <div class="sub">EXCEL बेसिक्स</div>
+      </div>
+    </div>
+    <div class="tag">TUTORIAL 01</div>
+  </header>
+
+  <div class="headline intro d2">
+    <div class="eyebrow">पहिलो नाम + थर = एउटै सेल</div>
+    <h1>दुई सेल जोड्ने<br><em>CONCATENATE</em> फर्मुला</h1>
+  </div>
+
+  <div id="win">
+    <div class="titlebar">
+      <div class="xicon">X</div>
+      <div class="fname">naam-list.xlsx <span>— Excel</span></div>
+      <div class="wbtns"><span>—</span><span>▢</span><span>✕</span></div>
+    </div>
+    <div class="tabs">
+      <div class="on">Home</div><div>Insert</div><div>Page Layout</div><div>Formulas</div><div>Data</div><div>View</div>
+    </div>
+    <div class="ribbon">
+      <div class="rg">Paste</div><div class="sep"></div>
+      <div class="rg dim">Mukta</div><div class="rg small">11</div><div class="sep"></div>
+      <div class="rg small">B</div><div class="rg small"><i>I</i></div><div class="rg small">U</div><div class="sep"></div>
+      <div class="rg small">≡</div><div class="rg small">⫶</div>
+    </div>
+    <div class="fbar">
+      <div class="namebox" id="namebox">A1</div>
+      <div class="fx">fx</div>
+      <div class="ftext" id="ftext"></div>
+    </div>
+    <div class="gridwrap" id="gridwrap">
+      <div class="colhead">
+        <div class="corner"></div>
+        <div class="c" style="width:200px">A</div>
+        <div class="c" style="width:150px">B</div>
+        <div class="c" style="width:260px">C</div>
+        <div class="c" style="width:190px">D</div>
+        <div class="c" style="width:100px">E</div>
+        <div class="c" style="width:44px">F</div>
+      </div>
+      <div class="rows" id="rows"></div>
+      <div class="selrange" id="selrange"></div>
+    </div>
+    <div class="tabbar">
+      <div class="stab">Sheet1</div>
+      <div class="plus">+</div>
+    </div>
+  </div>
+
+  <div id="anatomy">
+    <div class="cap">फर्मुलाका तीन भाग</div>
+    <div class="formula"><span class="fn">=CONCATENATE(</span>A2, " ", B2<span class="fn">)</span></div>
+    <div class="parts">
+      <div class="part"><div class="tok">A2</div><div class="lbl">पहिलो नाम</div></div>
+      <div class="part"><div class="tok">" "</div><div class="lbl">खाली ठाउँ (उद्धरणभित्र)</div></div>
+      <div class="part"><div class="tok">B2</div><div class="lbl">थर</div></div>
+    </div>
+    <div class="note">कम्मा (<b>,</b>) ले हरेक भाग छुट्याउँछ — बीचको खाली ठाउँ नभए नाम टाँसिन्छ।</div>
+  </div>
+
+  <div id="endcard">
+    <div class="kicker">सिकियो</div>
+    <h2>CONCATENATE</h2>
+    <div class="sub">दुई वा धेरै सेलको कुरा एउटै सेलमा जोड्ने फर्मुला</div>
+    <div class="rule"></div>
+    <div class="code ok"><span class="lbl">पूरा फर्मुला</span><span class="fn">=CONCATENATE(</span>A2, " ", B2<span class="fn">)</span></div>
+    <div class="code"><span class="lbl">छोटो तरिका (&amp; चिन्ह)</span>=A2<span class="zero">&amp;</span>" "<span class="zero">&amp;</span>B2</div>
+    <div class="recap">
+      <div><b>१</b> सेलमा क्लिक</div>
+      <div><b>२</b> फर्मुला लेख</div>
+      <div><b>३</b> कुनामा तान</div>
+    </div>
+    <div class="ask">
+      <div class="pill">कमेन्ट</div>
+      <div class="txt">अर्को कुन फर्मुला सिक्न चाहनुहुन्छ?</div>
+    </div>
+  </div>
+
+  <div id="badge">नाम टाँसियो</div>
+
+  <div id="caption"><div class="rule"></div><div class="body" id="capbody"></div></div>
+
+  </div><!-- /top -->
+
+  <div id="face">
+    <div class="ph">FACE SLOT<small>918 × 660 · 496² face clip centred</small></div>
+  </div>
+
+  <footer class="intro d3">
+    <div class="who">खबर मिनेट · Excel बेसिक्स</div>
+    <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+  </footer>
+</div>
+
+
+<div id="cur">
+  <svg viewBox="0 0 44 52" width="44" height="52" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 4 L6 40 L16 31 L23 46 L30 43 L23 28 L37 27 Z"
+          fill="#ffffff" stroke="#111111" stroke-width="2.5" stroke-linejoin="round"/>
+  </svg>
+</div>
+
+<script>
+const DATA = {
+  A1:["पहिलो नाम"], B1:["थर"], C1:["पूरा नाम"], D1:["छोटो तरिका"],
+  A2:["राम"],      B2:["शर्मा"],
+  A3:["सीता"],     B3:["कार्की"],
+  A4:["बिशाल"],    B4:["थापा"],
+  A5:["अनु"],      B5:["गुरुङ"],
+  A6:["दिपेश"],    B6:["राई"]
+};
+const COLS = {A:200, B:150, C:260, D:190, E:100, F:44};
+const ROWS = 6;
+const model = {};   // ref -> {raw, val}
+const rowsEl = document.getElementById('rows');
+const namebox = document.getElementById('namebox');
+const ftext = document.getElementById('ftext');
+const dots = [...document.querySelectorAll('#dots i')];
+let selected = null, editing = null, beat = 0, pendingClear = false, dirty = false;
+
+/* ---------- build grid ---------- */
+for(let r=1;r<=ROWS;r++){
+  const row = document.createElement('div');
+  row.className='row';
+  const rn = document.createElement('div'); rn.className='rn'; rn.textContent=r; row.appendChild(rn);
+  for(const c of Object.keys(COLS)){
+    const ref = c+r;
+    const d = document.createElement('div');
+    d.className='cell'+(r===1?' head':'');
+    d.dataset.ref = ref;
+    d.id = 'cell-'+ref;
+    d.style.width = COLS[c]+'px';
+    const seed = DATA[ref];
+    if(seed){ model[ref] = {raw:seed[0], val:seed[0]}; }
+    d.textContent = model[ref] ? model[ref].val : '';
+    row.appendChild(d);
+  }
+  rowsEl.appendChild(row);
+}
+const cellEl = ref => document.getElementById('cell-'+ref);
+
+/* ---------- formula engine ---------- */
+function splitTop(s, sep){
+  const out=[]; let depth=0, q=false, cur='';
+  for(const ch of s){
+    if(ch === '"') q = !q;
+    if(!q){
+      if(ch==='(') depth++;
+      if(ch===')') depth--;
+      if(ch===sep && depth===0){ out.push(cur); cur=''; continue; }
+    }
+    cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+function valueOf(ref){
+  const m = model[ref];
+  if(!m) return '';
+  if(m.raw && m.raw.startsWith('=')) return m.val;
+  return m.val != null ? m.val : m.raw;
+}
+function parseTerm(t){
+  t = t.trim();
+  if(!t) return '';
+  if(t.startsWith('"')){
+    const end = t.lastIndexOf('"');
+    return t.slice(1, end > 0 ? end : t.length);
+  }
+  const fn = t.match(/^([A-Z]+)\((.*)\)$/i);
+  if(fn){
+    const fname = fn[1].toUpperCase();
+    const args = splitTop(fn[2], ',');
+    if(fname==='VLOOKUP') return vlookup(args);
+    if(fname==='IF') return ifFn(args);
+    if(fname==='CONCATENATE') return args.map(parseTerm).join('');
+    if(fn[1].toUpperCase()==='TEXTJOIN'){
+      // TEXTJOIN(delim, ignore_empty, args...)
+      const d = parseTerm(args[0]);
+      return args.slice(2).map(parseTerm).filter(x=>x!=='').join(d);
+    }
+    return args.map(parseTerm).join('');
+  }
+  if(/^\$?[A-Z]{1,2}\$?\d+$/.test(t)){
+    return valueOf(t.replace(/\$/g,''));
+  }
+  return t;
+}
+function evalFormula(raw){
+  const body = raw.slice(1).trim();
+  return splitTop(body, '&').map(parseTerm).join('');
+}
+function vlookup(args){
+  const lookup = String(parseTerm(args[0]||'')).trim();
+  const spec = String(args[1]||'').replace(/\$/g,'').trim();
+  const m = spec.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/i);
+  if(!m) return '#N/A';
+  const c1 = m[1].toUpperCase(), r1 = parseInt(m[2],10), c2 = m[3].toUpperCase(), r2 = parseInt(m[4],10);
+  const idx = parseInt(String(parseTerm(args[2]||'1')).trim(),10) || 1;
+  const exact = args.length > 3 && String(parseTerm(args[3])).trim() === '0';
+  const cols = [];
+  for(let c = c1.charCodeAt(0); c <= c2.charCodeAt(0); c++) cols.push(String.fromCharCode(c));
+  const rows = [];
+  for(let r=r1;r<=r2;r++) rows.push(r);
+  const first = rows.map(r => String(valueOf(cols[0]+r)).trim());
+  if(exact){
+    const i = first.indexOf(lookup);
+    if(i < 0) return '#N/A';
+    return String(valueOf(cols[idx-1] + rows[i]));
+  }
+  let best = -1;
+  for(let i=0;i<first.length;i++){
+    if(first[i] && first[i].localeCompare(lookup) <= 0) best = i;
+  }
+  if(best < 0) best = 0;               // approximate match on unsorted data: silently wrong
+  return String(valueOf(cols[idx-1] + rows[best]));
+}
+function numOf(v){
+  const s = String(v).trim().replace(/,/g,'');
+  return s !== '' && !isNaN(Number(s)) ? Number(s) : null;
+}
+function evalCond(t){
+  const m = String(t).match(/^(.*?)(>=|<=|<>|>|<|=)(.*)$/);
+  if(!m) return !!parseTerm(t);
+  const a = parseTerm(m[1]), b = parseTerm(m[3]);
+  const na = numOf(a), nb = numOf(b);
+  const L = na === null ? String(a).trim() : na;
+  const R = nb === null ? String(b).trim() : nb;
+  switch(m[2]){
+    case '>=': return L >= R;
+    case '<=': return L <= R;
+    case '>':  return L >  R;
+    case '<':  return L <  R;
+    case '<>': return L !== R;
+    default:   return L == R;   // eslint-disable-line eqeqeq
+  }
+}
+function ifFn(args){
+  const cond = evalCond(args[0] || '');
+  return parseTerm(cond ? (args[1] || '') : (args[2] || ''));
+}
+function recalcAll(){
+  const refs = Object.keys(model);
+  for(let pass=0; pass<3; pass++){
+    for(const ref of refs){
+      const m = model[ref];
+      if(!m || typeof m.raw !== 'string' || !m.raw.startsWith('=')) continue;
+      try { m.val = evalFormula(m.raw); } catch(e){ m.val = '#ERROR'; }
+      const el = cellEl(ref);
+      if(el && el !== editing) el.textContent = m.val;
+    }
+  }
+}
+function shiftRefs(raw, dr){
+  return raw.replace(/(\$?[A-Z]{1,2})(\$?)(\d+)/g, (m,c,dollar,r)=> dollar ? m : c + (parseInt(r,10)+dr));
+}
+
+/* ---------- caption / dots ---------- */
+const CAPTIONS = [
+  'पहिलो नाम र थर छुट्टै छ? <b>CONCATENATE</b> ले एउटै सेलमा जोड्छ।',
+  '<code>C2</code> मा क्लिक गरेर फर्मुला लेख्नुहोस् — <b>=CONCATENATE(A2," ",B2)</b>',
+  '<b>A2</b> = पहिलो नाम · <b>B2</b> = थर · बीचको <b>" "</b> ले दुई शब्द छुट्याउँछ।',
+  'सेलको <b>कुनामा</b> तान्नुहोस् — सबै पङ्क्तिमा पूरा नाम तयार।',
+  'छोटो तरिका: <b>=A2&amp;" "&amp;B2</b> — उही नतिजा, छोटो लेखाइ।',
+  'यति नै! अब तपाईं आफैं <b>CONCATENATE</b> ले नाम जोड्न सक्नुहुन्छ।'
+];
+const capEl = document.getElementById('caption');
+const capBody = document.getElementById('capbody');
+function setCaption(html, n){
+  capEl.classList.remove('on');
+  setTimeout(()=>{ capBody.innerHTML = html; capEl.classList.add('on'); }, 150);
+  if(n !== undefined) dots.forEach((d,i)=> d.classList.toggle('on', i===n));
+}
+function showBadge(sel){
+  const r = document.querySelector(sel).getBoundingClientRect();
+  const b = document.getElementById('badge');
+  b.style.left = (r.left - 150) + 'px';
+  b.style.top = (r.top - 30) + 'px';
+  b.classList.add('on');
+}
+function setBeat(n){
+  beat = n;
+  capEl.classList.remove('on');
+  setTimeout(()=>{
+    capBody.innerHTML = CAPTIONS[n];
+    capEl.classList.add('on');
+  }, 160);
+  dots.forEach((d,i)=> d.classList.toggle('on', i===n));
+}
+
+/* ---------- selection ---------- */
+function select(ref, edit){
+  document.querySelectorAll('.cell.sel').forEach(e=>{
+    e.classList.remove('sel');
+    const fh = e.querySelector('.fillhandle'); if(fh) fh.remove();
+  });
+  selected = ref;
+  if(!edit) editing = null;
+  const el = cellEl(ref);
+  el.classList.add('sel');
+  const fh = document.createElement('div');
+  fh.className='fillhandle';
+  el.appendChild(fh);
+  namebox.textContent = ref;
+  if(ref === 'C2' && beat < 1) setBeat(1);
+  const m = model[ref];
+  ftext.textContent = m ? (m.raw != null ? m.raw : m.val) : '';
+  if(edit){
+    dirty = false;
+    pendingClear = el.textContent.trim().length > 0;
+    el.setAttribute('contenteditable','true');
+    el.focus();
+    const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    editing = ref;
+  }
+}
+
+/* ---------- editing ---------- */
+document.addEventListener('mousedown', e=>{
+  const cell = e.target.closest('.cell');
+  if(e.target.classList.contains('fillhandle')) return;   // drag handles itself
+  hideAnatomy();
+  if(cell){
+    if(editing && editing !== cell.dataset.ref) commit(editing);
+    select(cell.dataset.ref, true);
+  }
+});
+document.addEventListener('input', e=>{
+  const cell = e.target.closest('.cell');
+  if(!cell) return;
+  pendingClear = false;
+  dirty = true;
+  ftext.textContent = cell.textContent;
+  model[cell.dataset.ref] = {raw: cell.textContent, val: cell.textContent};
+});
+document.addEventListener('keydown', e=>{
+  if(pendingClear && e.key.length === 1 && editing){
+    const el = cellEl(editing);
+    el.textContent = '';
+    model[editing] = {raw:'', val:''};
+    pendingClear = false;
+  }
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    if(editing){ commit(editing); }
+    return;
+  }
+  if(e.key === 'Escape' && editing){ commit(editing); }
+});
+
+function commit(ref){
+  const el = cellEl(ref);
+  if(!dirty){
+    el.setAttribute('contenteditable','false');
+    editing = null;
+    return;
+  }
+  const raw = el.textContent;
+  let val = raw;
+  if(raw.trim().startsWith('=')){
+    try{ val = evalFormula(raw.trim()); }catch(err){ val = '#ERROR'; }
+  }
+  model[ref] = {raw: raw.trim(), val: val};
+  el.textContent = val;
+  el.setAttribute('contenteditable','false');
+  editing = null;
+  ftext.textContent = raw.trim();
+  const f = raw.trim().toUpperCase().replace(/\s+/g, '');
+  if(ref === 'C2' && f.startsWith('=CONCATENATE(')){
+    setTimeout(showAnatomy, 650);
+  }
+  if(ref === 'D2' && f === '=A2&" "&B2'){
+    setCaption(CAPTIONS[4], 4);
+    setTimeout(()=>{ showBadge('#cell-D2'); setTimeout(showEndCard, 1200); }, 500);
+  }
+  recalcAll();
+}
+
+/* ---------- anatomy ---------- */
+const anatomy = document.getElementById('anatomy');
+function showAnatomy(){ anatomy.classList.add('on'); setBeat(2); }
+function hideAnatomy(){ anatomy.classList.remove('on'); }
+
+/* ---------- fill handle drag ---------- */
+let dragging = false, dragFrom = null;
+document.addEventListener('mousedown', e=>{
+  if(!e.target.classList.contains('fillhandle')) return;
+  dragging = true; dragFrom = selected;
+  setBeat(3);
+  e.preventDefault(); e.stopPropagation();
+});
+document.addEventListener('mousemove', e=>{
+  if(!dragging) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const cell = el && el.closest ? el.closest('.cell') : null;
+  if(!cell) return;
+  drawRange(dragFrom, cell.dataset.ref);
+});
+document.addEventListener('mouseup', e=>{
+  if(!dragging) return;
+  dragging = false;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const cell = el && el.closest ? el.closest('.cell') : null;
+  let to = cell ? cell.dataset.ref : 'C6';
+  if(to === dragFrom) to = 'C6';
+  fillDown(dragFrom, to);
+});
+
+function drawRange(from, to){
+  const sr = document.getElementById('selrange');
+  const a = cellEl(from).getBoundingClientRect(), b = cellEl(to).getBoundingClientRect();
+  const gw = document.getElementById('gridwrap').getBoundingClientRect();
+  const top = Math.min(a.top,b.top)-gw.top, left = Math.min(a.left,b.left)-gw.left;
+  sr.style.display='block';
+  sr.style.top = top+'px'; sr.style.left = left+'px';
+  sr.style.width = (Math.max(a.right,b.right)-Math.min(a.left,b.left))+'px';
+  sr.style.height = (Math.max(a.bottom,b.bottom)-Math.min(a.top,b.top))+'px';
+}
+function fillDown(from, to){
+  document.getElementById('selrange').style.display='none';
+  const src = model[from];
+  if(!src) return;
+  const c = from.match(/[A-Z]+/)[0];
+  const r0 = parseInt(from.match(/\d+/)[0],10);
+  const r1 = parseInt(to.match(/\d+/)[0],10);
+  for(let r=r0+1;r<=r1;r++){
+    const ref = c+r;
+    const raw = shiftRefs(src.raw, r-r0);
+    let val = raw;
+    try{ val = evalFormula(raw); }catch(err){ val='#ERROR'; }
+    model[ref] = {raw, val};
+    const el = cellEl(ref);
+    el.textContent = val;
+    el.classList.add('filled','flash');
+    setTimeout(()=>el.classList.remove('flash'), 800);
+  }
+  select(to, false);
+  namebox.textContent = from+':'+to;
+}
+
+/* ---------- end card ---------- */
+const endcard = document.getElementById('endcard');
+function showEndCard(){ document.getElementById('badge').classList.remove('on'); endcard.classList.add('on'); setBeat(6); }
+
+/* ---------- boot ---------- */
+window.__boot = () => {
+  document.body.classList.add('ready');
+  setTimeout(()=>{ setBeat(0); select('A1', false); }, 900);
+};
+window.addEventListener('load', ()=>{ document.fonts.ready.then(()=>{ window.__fontsReady = true; }); });
+
+/* ---------- scripted driver API ---------- */
+const cur = document.getElementById('cur');
+let curX = -100, curY = -100;
+function setCur(x,y){ curX=x; curY=y; cur.style.transform = `translate(${x-6}px,${y-4}px)`; }
+setCur(-100,-100);
+function center(sel){
+  const el = document.querySelector(sel);
+  if(!el) throw new Error('no el '+sel);
+  const r = el.getBoundingClientRect();
+  return {x: r.left + r.width/2, y: r.top + r.height/2, el};
+}
+window.__moveTo = (sel, dur=650) => new Promise(res=>{
+  const t = center(sel);
+  const x0 = curX, y0 = curY, t0 = performance.now();
+  const ease = p => p<.5 ? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2;
+  function step(){
+    const p = Math.min(1,(performance.now()-t0)/dur);
+    const e = ease(p);
+    setCur(x0+(t.x-x0)*e, y0+(t.y-y0)*e);
+    if(p<1) requestAnimationFrame(step); else res(true);
+  }
+  requestAnimationFrame(step);
+});
+function ripple(x,y){
+  const d = document.createElement('div');
+  d.className='ripple'; d.style.left=x+'px'; d.style.top=y+'px';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(), 500);
+}
+window.__clickAt = (sel) => {
+  const t = center(sel);
+  const tgt = document.elementFromPoint(t.x,t.y) || t.el;
+  for(const type of ['mousedown','mouseup']){
+    tgt.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,clientX:t.x,clientY:t.y,button:0}));
+  }
+  ripple(t.x,t.y);
+  return true;
+};
+window.__drag = async (fromSel, toSel, dur=900) => {
+  const a = center(fromSel), b = center(toSel);
+  const startEl = document.elementFromPoint(a.x,a.y) || document.querySelector(fromSel);
+  startEl.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,clientX:a.x,clientY:a.y,button:0}));
+  const t0 = performance.now();
+  const ease = p => p<.5 ? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2;
+  await new Promise(res=>{
+    function step(){
+      const p = Math.min(1,(performance.now()-t0)/dur);
+      const e = ease(p);
+      const x = a.x+(b.x-a.x)*e, y = a.y+(b.y-a.y)*e;
+      setCur(x,y);
+      document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0}));
+      if(p<1) requestAnimationFrame(step); else res(true);
+    }
+    requestAnimationFrame(step);
+  });
+  document.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true,clientX:b.x,clientY:b.y,button:0}));
+  return true;
+};
+window.__state = () => ({beat, selected, editing});
+</script>
+
+</body>
+</html>

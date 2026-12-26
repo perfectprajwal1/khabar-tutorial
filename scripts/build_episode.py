@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Build one episode from the repo alone.
+
+    python3 scripts/build_episode.py ep03                 # record, assemble, sound, narration
+    python3 scripts/build_episode.py ep03 --band push     # ... then start the face-band render
+    python3 scripts/build_episode.py ep03 --band collect  # ... then collect it and composite
+    python3 scripts/build_episode.py ep01 --no-band       # stop before the face band
+
+An episode is defined by tutorial/episodes/<id>.json: the page, its scenario, its voice lines
+(each placed at a mark from the recording or at a fixed second), the slot geometry and the
+publishing caption. Nothing is read from anywhere but this repo and the vault-held keys, so a
+fresh clone builds the same video.
+
+Steps, in order: driver (scripted Chrome) -> assemble (30 fps) -> sfx -> narration track.
+With --band: push the lipsync notebook with this episode's photo and narration, or collect the
+finished band and composite it into the 918x660 slot.
+"""
+import argparse, json, os, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+T = ROOT / 'tutorial'
+
+
+def sh(cmd, cwd=T):
+    print('+', ' '.join(str(c) for c in cmd), flush=True)
+    r = subprocess.run([str(c) for c in cmd], cwd=str(cwd))
+    if r.returncode != 0:
+        raise SystemExit('failed: %s' % ' '.join(str(c) for c in cmd))
+
+
+def duration(path):
+    out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                          '-of', 'csv=p=0', str(path)], capture_output=True, text=True).stdout
+    return float(out.strip() or 0)
+
+
+def marks(rec):
+    meta = json.loads((T / rec / 'meta.json').read_text())
+    frames = sorted(meta['frames'], key=lambda f: f['t'])
+    first = frames[0]['t']
+    return {m['name']: m['t'] - first for m in meta['marks']}
+
+
+def narration(spec, rec, out_wav):
+    """Place every voice line at its mark and write one track the band and the mux both use."""
+    mk = marks(rec)
+    lines = []
+    for line in spec['voice']:
+        at = line['start'] if 'start' in line else mk[line['mark']] + line.get('offset', 0.0)
+        lines.append((T / 'voice' / line['file'], at))
+    total = max(a + duration(p) for p, a in lines) + 0.4
+    args = ['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-t', '%.3f' % total,
+            '-i', 'anullsrc=r=48000:cl=mono']
+    for p, _ in lines:
+        args += ['-i', str(p)]
+    parts, labels = [], ['[0:a]']
+    for i, (_, at) in enumerate(lines):
+        ms = int(round(at * 1000))
+        parts.append('[%d:a]aresample=48000,adelay=%d|%d[v%d]' % (i + 1, ms, ms, i))
+        labels.append('[v%d]' % i)
+    parts.append(''.join(labels) + 'amix=inputs=%d:normalize=0:dropout_transition=0,'
+                 'alimiter=limit=0.95[a]' % (len(lines) + 1))
+    args += ['-filter_complex', ';'.join(parts), '-map', '[a]', '-c:a', 'pcm_s16le', str(out_wav)]
+    subprocess.run(args, check=True)
+    for p, at in lines:
+        print('  %-28s at %5.2f  %.2fs' % (p.name, at, duration(p)))
+    print('narration %.2fs -> %s' % (duration(out_wav), out_wav))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('episode')
+    ap.add_argument('--band', choices=['push', 'collect'], default=None)
+    ap.add_argument('--no-band', action='store_true')
+    a = ap.parse_args()
+    spec = json.loads((T / 'episodes' / ('%s.json' % a.episode)).read_text())
+    rec = 'rec-%s' % a.episode
+
+    if a.band in (None, 'push'):
+        sh(['node', 'driver.mjs', spec['page'], spec['scenario'], './' + rec])
+        sh(['python3', 'assemble.py', './' + rec, a.episode])
+        sh(['python3', 'make_audio.py', './' + rec, a.episode])
+        narration(spec, rec, T / 'voice' / ('%s-narration.wav' % a.episode))
+        sh(['ffmpeg', '-y', '-v', 'error', '-i', 'voice/%s-narration.wav' % a.episode,
+            '-ac', '1', '-ar', '16000', '-b:a', '64k', 'voice/%s-narration.mp3' % a.episode])
+        if a.no_band:
+            print('built %s without the face band' % a.episode)
+            return
+
+    if a.band == 'push':
+        sh(['python3', 'push_lipsync.py', 'push', 'voice/%s-narration.mp3' % a.episode])
+        print('band render started for %s; collect it with --band collect' % a.episode)
+        return
+
+    if a.band == 'collect':
+        band_dir = T / 'band' / a.episode
+        sh(['python3', 'push_lipsync.py', 'collect', str(band_dir)])
+        strip = band_dir / 'esrgan_strip_1080x960.mp4'
+        band = strip if strip.exists() else band_dir / 'lipsync.mp4'
+        sh(['python3', 'compose_band.py', str(band),
+            'videos/%s-silent.mp4' % a.episode,
+            'voice/%s-narration.wav' % a.episode,
+            '%s/sfx.wav' % rec,
+            'videos/%s' % a.episode])
+        print('built %s with the face band: videos/%s-final.mp4' % (a.episode, a.episode))
+
+
+main()

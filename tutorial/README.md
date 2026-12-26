@@ -49,3 +49,18 @@ python3 mux2.py ./rec vlookup      # needs the voice WAVs, see below
 - Long formulas clip inside their cell (the cell is a flex item with `min-width: 0`); never let a cell widen and push the columns.
 - The voice is never time-stretched. If a line does not fit, lengthen the sleep and re-record; the video is cheap, the voice is not.
 - The face slot in `ep02.html` is 918x660 at x 81, y 1160. A 496-square clip centred in it sits at x 292, y 1332. Keep the slot empty until a lip-synced clip exists.
+
+## The face band (added 26 Dec 2026)
+
+Every episode now carries pk's lip-synced face in the slot at x 81, y 1160, 918x660.
+
+1. `make_voice.py` writes one WAV per line on the reels' own voice route: gemini-2.5-flash-preview-tts, voice Sadachbia, one request per line, a `[DELIVERY ONLY, DO NOT SPEAK: ...]` direction in front of the Nepali text. The key is read from a private file, never printed. `scenarios/<ep>.voice.json` holds the lines and the slot each must fit; a line that runs long is shortened, never stretched.
+2. The build places those WAVs at their marks and writes `voice/<ep>-narration.wav`, one continuous track. The same track feeds the band and the final mux, so the mouth and the picture share a clock.
+3. `push_lipsync.py` pushes the tutorial's own notebook, `prajwalkarkipk/khabar-tutorial-lipsync` (private, GPU, SoulX-FlashHead, the same route the news reels use), with the studio still and that narration. It refuses to push while a session is queued or running. One GPU job at a time.
+4. `push_lipsync.py collect` fetches `esrgan_strip_1080x960.mp4`; `compose_band.py` scales it uniformly to 918 wide (918x816), centre-crops to 660, rounds the slot's 18 px corners, lays it in, and mixes the narration with the click track.
+
+`scripts/build_episode.py <ep>` runs all of it from the repo alone: `--no-band` stops after the narration, `--band push` starts the render, `--band collect` finishes the video. Episode definitions live in `episodes/<ep>.json`; the voice WAVs are committed under `voice/` so a fresh clone rebuilds the same video without regenerating the voice.
+
+## Publishing
+
+`scripts/publish_episode.py` hosts the finished mp4 on this repo's GitHub Pages site (the `reels` branch) and posts it to TikTok and YouTube through Buffer, Instagram Reels and the Facebook Page through Meta, and Threads when a token exists. Each channel is reported separately; one refusal never hides another channel's result. It refuses an episode already in `assets/posted.json`. Repo secrets: `BUFFER_API_KEY`, `IG_TOKEN`, `FB_PAGE_TOKEN`, optionally `THREADS_TOKEN`. Nothing posts without pk's word, one tutorial a day.

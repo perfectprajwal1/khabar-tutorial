@@ -1,0 +1,44 @@
+{
+ "id": "ep01",
+ "title": "CONCATENATE: नाम र थर जोड्ने (Excel बेसिक्स ०१)",
+ "page": "ep01v2.html",
+ "scenario": "scenarios/ep01.json",
+ "caption": "out/ep01-caption.txt",
+ "slot": {
+  "w": 918,
+  "h": 660,
+  "x": 81,
+  "y": 1160
+ },
+ "voice": [
+  {
+   "file": "ep01-L1.wav",
+   "start": 0.15
+  },
+  {
+   "file": "ep01-L2.wav",
+   "mark": "clickC2",
+   "offset": 0.1
+  },
+  {
+   "file": "ep01-L3.wav",
+   "mark": "enter1",
+   "offset": 0.5
+  },
+  {
+   "file": "ep01-L4.wav",
+   "mark": "reselectC2",
+   "offset": 0.3
+  },
+  {
+   "file": "ep01-L5.wav",
+   "mark": "clickD2",
+   "offset": 0.2
+  },
+  {
+   "file": "ep01-L6.wav",
+   "mark": "enter2",
+   "offset": 2.0
+  }
+ ]
+}

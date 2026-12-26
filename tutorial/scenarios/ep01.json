@@ -1,0 +1,117 @@
+[
+  {
+    "op": "boot"
+  },
+  {
+    "op": "sleep",
+    "ms": 6500
+  },
+  {
+    "op": "move",
+    "sel": "#cell-C2",
+    "dur": 700,
+    "mark": "moveC2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-C2",
+    "mark": "clickC2"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "type",
+    "text": "=CONCATENATE(A2,\" \",B2)",
+    "delay": 110,
+    "mark": "typeC"
+  },
+  {
+    "op": "sleep",
+    "ms": 2000
+  },
+  {
+    "op": "key",
+    "mark": "enter1"
+  },
+  {
+    "op": "sleep",
+    "ms": 1800
+  },
+  {
+    "op": "sleep",
+    "ms": 8000
+  },
+  {
+    "op": "move",
+    "sel": "#cell-C2",
+    "dur": 500,
+    "mark": "reselectC2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-C2"
+  },
+  {
+    "op": "sleep",
+    "ms": 600
+  },
+  {
+    "op": "drag",
+    "from": "#cell-C2 .fillhandle",
+    "to": "#cell-C6",
+    "dur": 950,
+    "mark": "dragFill"
+  },
+  {
+    "op": "sleep",
+    "ms": 1100
+  },
+  {
+    "op": "sleep",
+    "ms": 3100
+  },
+  {
+    "op": "move",
+    "sel": "#cell-D2",
+    "dur": 600,
+    "mark": "clickD2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-D2"
+  },
+  {
+    "op": "sleep",
+    "ms": 650
+  },
+  {
+    "op": "type",
+    "text": "=A2&\" \"&B2",
+    "delay": 110,
+    "mark": "typeShort"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "key",
+    "mark": "enter2"
+  },
+  {
+    "op": "sleep",
+    "ms": 4400
+  },
+  {
+    "op": "move",
+    "sel": "#dots",
+    "dur": 900,
+    "mark": "endHold"
+  },
+  {
+    "op": "sleep",
+    "ms": 2000
+  }
+]

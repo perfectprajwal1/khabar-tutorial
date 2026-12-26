@@ -1,0 +1,44 @@
+{
+ "id": "ep02",
+ "title": "VLOOKUP: अर्को टेबलबाट फोन झिक्ने (Excel बेसिक्स ०२)",
+ "page": "ep02.html",
+ "scenario": "scenarios/ep02.json",
+ "caption": "out/ep02-caption.txt",
+ "slot": {
+  "w": 918,
+  "h": 660,
+  "x": 81,
+  "y": 1160
+ },
+ "voice": [
+  {
+   "file": "ep02-L1.wav",
+   "start": 0.15
+  },
+  {
+   "file": "ep02-L2.wav",
+   "mark": "clickF2",
+   "offset": 0.1
+  },
+  {
+   "file": "ep02-L3.wav",
+   "mark": "enter1",
+   "offset": 0.5
+  },
+  {
+   "file": "ep02-L4.wav",
+   "mark": "reselectF2",
+   "offset": 0.3
+  },
+  {
+   "file": "ep02-L5.wav",
+   "mark": "clickE2",
+   "offset": 0.2
+  },
+  {
+   "file": "ep02-L6.wav",
+   "mark": "enterWrong",
+   "offset": 2.3
+  }
+ ]
+}

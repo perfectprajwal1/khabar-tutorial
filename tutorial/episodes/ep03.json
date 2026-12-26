@@ -1,0 +1,39 @@
+{
+ "id": "ep03",
+ "title": "IF: अंक हेरेर पास/फेल (Excel बेसिक्स ०३)",
+ "page": "ep03.html",
+ "scenario": "scenarios/ep03.json",
+ "caption": "out/ep03-caption.txt",
+ "slot": {
+  "w": 918,
+  "h": 660,
+  "x": 81,
+  "y": 1160
+ },
+ "voice": [
+  {
+   "file": "ep03-L1.wav",
+   "start": 0.15
+  },
+  {
+   "file": "ep03-L2.wav",
+   "start": 7.9
+  },
+  {
+   "file": "ep03-L3.wav",
+   "start": 13.9
+  },
+  {
+   "file": "ep03-L4.wav",
+   "start": 24.3
+  },
+  {
+   "file": "ep03-L5.wav",
+   "start": 33.0
+  },
+  {
+   "file": "ep03-L6.wav",
+   "start": 41.5
+  }
+ ]
+}
