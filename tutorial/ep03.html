@@ -276,7 +276,7 @@
     <div class="sub">अंक, मिति वा जुनसुकै मान जाँचेर दुईमध्ये एउटा जवाफ दिने फर्मुला</div>
     <div class="rule"></div>
     <div class="code ok"><span class="lbl">सही: बराबर पनि समेट्ने</span><span class="fn">=IF(</span>B2<span class="zero">&gt;=</span>40,"पास","फेल"<span class="fn">)</span></div>
-    <div class="code warn"><span class="lbl">गलत: बराबर छुटाउने</span>=IF(B2<span class="x">&gt;</span>40,"पास","फेल") <span class="x">✗ ४० ल्याउने फेल</span></div>
+    <div class="code warn"><span class="lbl">गलत: बराबर छुटाउने</span><div style="font-size:22px;white-space:nowrap">=IF(B2&gt;40,"पास","फेल")</div><div class="x" style="font-size:20px;margin-top:6px">✗ ठ्याक्कै ४० ल्याउने पनि फेल</div></div>
     <div class="recap">
       <div><b>१</b> सर्त लेख</div>
       <div><b>२</b> दुई जवाफ</div>
@@ -658,7 +658,7 @@ function fillDown(from, to){
 
 /* ---------- end card ---------- */
 const endcard = document.getElementById('endcard');
-function showEndCard(){ document.getElementById('badge').classList.remove('on'); endcard.classList.add('on'); setBeat(6); }
+function showEndCard(){ document.getElementById('badge').classList.remove('on'); endcard.classList.add('on'); setBeat(6); setTimeout(()=>capEl.classList.remove('on'), 220); }
 
 /* ---------- boot ---------- */
 window.__boot = () => {

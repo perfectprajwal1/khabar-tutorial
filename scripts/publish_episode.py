@@ -16,7 +16,7 @@ Nothing is sent until the URL serves a file of exactly the same size as the loca
 Secrets (repo secrets in CI, environment locally): BUFFER_API_KEY, IG_TOKEN, FB_PAGE_TOKEN,
 optionally THREADS_TOKEN, and GITHUB_TOKEN with contents:write for hosting.
 """
-import argparse, base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, base64, hashlib, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -226,6 +226,9 @@ def main():
     ap.add_argument('--caption-file', required=True)
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--threads', action='store_true')
+    ap.add_argument('--expect-band', choices=['present', 'none'], default='present')
+    ap.add_argument('--timeline')
+    ap.add_argument('--narration')
     a = ap.parse_args()
     caption = Path(a.caption_file).read_text(encoding='utf-8').strip()
     if not Path(a.video).is_file():
@@ -238,6 +241,24 @@ def main():
     if missing:
         raise SystemExit('refusing to publish: missing %s. Nothing was sent.' % ', '.join(missing))
     print('caption:\n%s\n' % caption)
+    # frame-level QC before anything leaves: every frame decoded, and any flag stops the post
+    qc = ['python3', str(ROOT / 'scripts' / 'check_video.py'), a.video,
+          '--expect-band', a.expect_band]
+    if a.timeline:
+        qc += ['--timeline', a.timeline]
+    if a.narration:
+        qc += ['--narration', a.narration]
+    qc += ['--json-out', '/tmp/qc.json']
+    print('running frame QC', flush=True)
+    r = subprocess.run(qc, capture_output=True, text=True)
+    try:
+        rep = json.loads(Path('/tmp/qc.json').read_text())
+    except Exception:
+        raise SystemExit('frame QC did not produce a report; refusing to publish:\n' + (r.stdout + r.stderr)[-800:])
+    if rep.get('flags'):
+        raise SystemExit('frame QC flagged %d things; refusing to publish:\n  %s'
+                         % (len(rep['flags']), '\n  '.join(rep['flags'])))
+    print('frame QC clean: %d frames' % rep['frames'], flush=True)
     if a.dry:
         print('dry run: nothing sent')
         return
