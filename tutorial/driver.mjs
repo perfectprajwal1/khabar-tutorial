@@ -61,7 +61,8 @@ const ev = (expr) => Runtime.evaluate({ expression: expr, awaitPromise: true, re
 
 const CHAR_CODE = { '=': { code: 'Equal', kc: 187 }, '(': { code: 'Digit9', kc: 57 }, ')': { code: 'Digit0', kc: 48 },
   ',': { code: 'Comma', kc: 188 }, '"': { code: 'Quote', kc: 222 }, '&': { code: 'Digit7', kc: 55 },
-  ':': { code: 'Semicolon', kc: 186 }, '$': { code: 'Digit4', kc: 52 }, ' ': { code: 'Space', kc: 32 } };
+  ':': { code: 'Semicolon', kc: 186 }, '$': { code: 'Digit4', kc: 52 }, ' ': { code: 'Space', kc: 32 },
+  '>': { code: 'Period', kc: 190 }, '<': { code: 'Comma', kc: 188 } };
 
 async function typeText(text, delay = 110) {
   for (const ch of text) {

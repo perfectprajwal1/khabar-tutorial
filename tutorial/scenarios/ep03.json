@@ -1,0 +1,148 @@
+[
+  {
+    "op": "boot"
+  },
+  {
+    "op": "sleep",
+    "ms": 6600
+  },
+  {
+    "op": "move",
+    "sel": "#cell-C2",
+    "dur": 700,
+    "mark": "moveC2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-C2",
+    "mark": "clickC2"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "type",
+    "text": "=IF(B2>=40,\"पास\",\"फेल\")",
+    "delay": 110,
+    "mark": "typeIF"
+  },
+  {
+    "op": "sleep",
+    "ms": 2000
+  },
+  {
+    "op": "key",
+    "mark": "enter1"
+  },
+  {
+    "op": "sleep",
+    "ms": 1800
+  },
+  {
+    "op": "sleep",
+    "ms": 9200
+  },
+  {
+    "op": "move",
+    "sel": "#cell-C2",
+    "dur": 500,
+    "mark": "reselectC2"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-C2"
+  },
+  {
+    "op": "sleep",
+    "ms": 600
+  },
+  {
+    "op": "drag",
+    "from": "#cell-C2 .fillhandle",
+    "to": "#cell-C6",
+    "dur": 950,
+    "mark": "dragFill"
+  },
+  {
+    "op": "sleep",
+    "ms": 1100
+  },
+  {
+    "op": "sleep",
+    "ms": 5200
+  },
+  {
+    "op": "move",
+    "sel": "#cell-C4",
+    "dur": 600,
+    "mark": "clickC4"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-C4"
+  },
+  {
+    "op": "sleep",
+    "ms": 650
+  },
+  {
+    "op": "type",
+    "text": "=IF(B4>40,\"पास\",\"फेल\")",
+    "delay": 110,
+    "mark": "typeWrong"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "key",
+    "mark": "enterWrong"
+  },
+  {
+    "op": "sleep",
+    "ms": 3800
+  },
+  {
+    "op": "move",
+    "sel": "#cell-C4",
+    "dur": 500,
+    "mark": "retypeC4"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-C4"
+  },
+  {
+    "op": "sleep",
+    "ms": 500
+  },
+  {
+    "op": "type",
+    "text": "=IF(B4>=40,\"पास\",\"फेल\")",
+    "delay": 110
+  },
+  {
+    "op": "sleep",
+    "ms": 600
+  },
+  {
+    "op": "key",
+    "mark": "enterRight"
+  },
+  {
+    "op": "sleep",
+    "ms": 6000
+  },
+  {
+    "op": "move",
+    "sel": "#dots",
+    "dur": 900,
+    "mark": "endHold"
+  },
+  {
+    "op": "sleep",
+    "ms": 2000
+  }
+]
