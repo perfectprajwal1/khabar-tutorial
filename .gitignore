@@ -9,3 +9,6 @@ check/
 __pycache__/
 *.pyc
 .DS_Store
+
+# the episode voice is part of the build: a clone must rebuild the same video
+!tutorial/voice/*.wav
