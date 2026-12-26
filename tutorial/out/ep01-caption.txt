@@ -1,0 +1,4 @@
+नाम र थर छुट्टै छ? CONCATENATE ले जोड्नुहोस्।
+=CONCATENATE(A2," ",B2) वा छोटोमा A2&" "&B2
+Excel बेसिक्स — खबर मिनेट।
+#Excel #ExcelNepali #KhabarMinute #ExcelBasics

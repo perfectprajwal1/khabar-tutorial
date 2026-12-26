@@ -1,0 +1,4 @@
+नाम थाहा छ, फोन चाहियो? VLOOKUP ले अर्को टेबलबाट झिक्छ।
+=VLOOKUP(E2,$A$2:$C$6,2,0) — अन्तिम 0 नबिर्सनुहोस्।
+Excel बेसिक्स — खबर मिनेट।
+#Excel #ExcelNepali #KhabarMinute #VLOOKUP
