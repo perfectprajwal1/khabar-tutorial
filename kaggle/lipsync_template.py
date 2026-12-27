@@ -92,7 +92,7 @@ else:
 sh('pip install -q spandrel', check=False)
 sh('wget -q https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth -O ' + W + '/x2.pth && ls -la ' + W + '/x2.pth', check=False)
 STRIP = r'''
-import json, subprocess, sys, time
+import json, os, subprocess, sys, time
 import numpy as np, torch, cv2
 from PIL import Image
 from spandrel import ModelLoader
@@ -101,6 +101,7 @@ SRC = "__SRC__"
 OUT = "/kaggle/working/esrgan_strip_1080x960.mp4"
 W = "/kaggle/working"
 STRIP_W, STRIP_H = 1080, 960
+WALL_MIN = __WALL__     # the parent's own wall clock, so the strip cannot outlive the session
 
 desc = ModelLoader().load_from_file(W + "/x2.pth")
 print("MODEL", desc.architecture.name, "scale", desc.scale, flush=True)
@@ -122,9 +123,9 @@ t0 = time.time()
 i = 0
 with torch.no_grad():
     while True:
-        if time.time() - _T0 >= WALL_MIN * 60:
+        if time.time() - t0 >= WALL_MIN * 60:
             print('KERNEL_WALL min=%d s=%.1f at frame %d of %d'
-                  % (WALL_MIN, time.time() - _T0, i, n), flush=True)
+                  % (WALL_MIN, time.time() - t0, i, n), flush=True)
             sys.stdout.flush()
             os._exit(9)
         ok, frame = cap.read()
@@ -156,7 +157,8 @@ if i == 0:
     sys.exit(1)
 print("ESRGAN_FRAMES " + json.dumps({"frames": i, "fps": fps, "out": OUT}), flush=True)
 '''
-open(W + '/run_strip.py', 'w').write(STRIP.replace('__SRC__', W + '/lipsync.mp4'))
+open(W + '/run_strip.py', 'w').write(STRIP.replace('__SRC__', W + '/lipsync.mp4')
+                                   .replace('__WALL__', str(WALL_MIN)))
 if r.returncode == 0 and os.path.exists(W + '/lipsync.mp4'):
     sh('python ' + W + '/run_strip.py', check=False)
     sh('ls -la ' + W + '/esrgan_strip_1080x960.mp4', check=False)
@@ -166,13 +168,41 @@ else:
 # main 2026-12-10: the amber spoken word needs real word timing, and this GPU is already paid for.
 # Runs after the lip-sync so a whisper problem can never cost the video.
 sh('pip install -q faster-whisper', check=False)
+
+
+def _transcribe(_m, _path):
+    """faster-whisper hands av.open a metadata_errors kwarg that only newer PyAV accepts, and the
+    Kaggle image ships an older PyAV, so the whole transcription died on a TypeError. Drop the one
+    kwarg the installed PyAV does not know and try once more, rather than pinning another
+    faster-whisper: the shim is harmless on an image whose PyAV already accepts it."""
+    try:
+        return _m.transcribe(_path, language='ne', word_timestamps=True, beam_size=5)
+    except TypeError as _e:
+        if 'metadata_errors' not in str(_e):
+            raise
+        import av
+        _orig = av.open
+        if getattr(_orig, '_drops_metadata_errors', False):
+            raise
+
+        def _open(*_a, **_k):
+            _k.pop('metadata_errors', None)
+            return _orig(*_a, **_k)
+
+        _open._drops_metadata_errors = True
+        av.open = _open
+        print('WHISPER_AV_SHIM dropped metadata_errors for PyAV ' + getattr(av, '__version__', '?'),
+              flush=True)
+        return _m.transcribe(_path, language='ne', word_timestamps=True, beam_size=5)
+
+
 try:
     import json as _json
     from faster_whisper import WhisperModel
     _m = WhisperModel('small', device='cuda', compute_type='float16')
     # whisper stays on the ORIGINAL wav: word timings are used against the trimmed render,
     # so transcribing the padded audio would shift every word by the pad length.
-    _segs, _ = _m.transcribe(W + '/voice16k.wav', language='ne', word_timestamps=True, beam_size=5)
+    _segs, _ = _transcribe(_m, W + '/voice16k.wav')
     _w = [{'w': x.word.strip(), 'start': round(x.start, 3), 'end': round(x.end, 3)}
           for _s in _segs for x in _s.words if x.word.strip()]
     _json.dump(_w, open(W + '/heard.json', 'w'), ensure_ascii=False)
