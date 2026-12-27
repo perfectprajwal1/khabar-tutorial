@@ -88,7 +88,7 @@ def plan(ep):
 def verify_marks(ep):
     """After recording: does the picture still match the plan the audio was built on?"""
     tl = json.loads((T / 'episodes' / ('%s.timeline.json' % ep)).read_text())
-    meta = json.loads((T / 'rec-%s' % ep / 'meta.json').read_text())
+    meta = json.loads((T / ('rec-%s' % ep) / 'meta.json').read_text())
     frames = sorted(meta['frames'], key=lambda f: f['t'])
     first = frames[0]['t']
     real = {m['name']: m['t'] - first for m in meta['marks']}

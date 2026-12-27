@@ -54,14 +54,18 @@ def main():
     m = Path('/tmp/band_mask.png')
     mask(m)
     # inputs: 0 top video, 1 narration, 2 sfx, 3 band, 4 mask
+    # the voice is the clock: a top track shorter than the narration holds its last frame
+    td, _, _ = probe(top)
+    pad = max(0.0, nd - td)
     vf = (
+        '[0:v]tpad=stop_mode=clone:stop_duration=%.3f[top];'
         '[3:v]scale=%d:-2:flags=lanczos,crop=%d:%d:0:(ih-%d)/2[band];'
         '[band][4:v]alphamerge[bandm];'
-        '[0:v][bandm]overlay=%d:%d:format=auto[v];'
+        '[top][bandm]overlay=%d:%d:format=auto[v];'
         '[2:a]volume=0.40[fx];'
         '[1:a]volume=1.0[vo];'
         '[vo][fx]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.95,volume=-1.2dB[a]'
-        % (SLOT_W, SLOT_W, SLOT_H, SLOT_H, SLOT_X, SLOT_Y)
+        % (pad, SLOT_W, SLOT_W, SLOT_H, SLOT_H, SLOT_X, SLOT_Y)
     )
     cmd = ['ffmpeg', '-y', '-v', 'error', '-i', top, '-i', narr, '-i', sfx, '-i', band, '-i', str(m),
            '-filter_complex', vf, '-map', '[v]', '-map', '[a]',

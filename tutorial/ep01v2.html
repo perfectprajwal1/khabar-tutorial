@@ -483,11 +483,36 @@ function setCaption(html, n){
   setTimeout(()=>{ capBody.innerHTML = html; capEl.classList.add('on'); }, 150);
   if(n !== undefined) dots.forEach((d,i)=> d.classList.toggle('on', i===n));
 }
+/* The badge annotates a cell, so it is placed in the grid's own pixels: the sheet sits
+   inside a scaled #top, and page pixels written straight into left/top land short of the
+   cell they were measured from. It goes above the cell, else below it, else beside it,
+   never over the header row, never over the value it is annotating, always inside the
+   sheet panel. */
 function showBadge(sel){
-  const r = document.querySelector(sel).getBoundingClientRect();
+  const cell = document.querySelector(sel);
   const b = document.getElementById('badge');
-  b.style.left = (r.left - 150) + 'px';
-  b.style.top = (r.top - 30) + 'px';
+  const topEl = document.getElementById('top'), panelEl = document.getElementById('win');
+  const k = gridScale();
+  const tr = topEl.getBoundingClientRect(), pr = panelEl.getBoundingClientRect();
+  const r = cell.getBoundingClientRect();
+  const L = v => (v - tr.left) / k, T = v => (v - tr.top) / k;
+  const cx = L(r.left), cy = T(r.top), cw = r.width / k, ch = r.height / k;
+  const head = document.querySelector('#cell-A1');
+  const headBottom = head ? T(head.getBoundingClientRect().bottom) : cy;
+  const bw = b.offsetWidth, bh = b.offsetHeight, GAP = 6;
+  const p = {l: L(pr.left) + 6, t: T(pr.top) + 6, r: L(pr.right) - 6, b: T(pr.bottom) - 6};
+  const overCell = (x, y) => x + bw > cx && x < cx + cw && y + bh > cy && y < cy + ch;
+  const fits = (x, y) => x >= p.l && x + bw <= p.r && y >= p.t && y + bh <= p.b &&
+                         y >= headBottom &&                       /* never over the header row */
+                         !overCell(x, y);                         /* never over the cell's value */
+  const spots = [
+    [cx + cw + GAP, cy + (ch - bh) / 2],  /* beside the cell, in the empty column */
+    [cx, cy - bh - GAP],                  /* above it */
+    [cx, cy + ch + GAP]                   /* below it */
+  ];
+  const spot = spots.find(s => fits(s[0], s[1])) || spots[0];
+  b.style.left = spot[0] + 'px';
+  b.style.top = spot[1] + 'px';
   b.classList.add('on');
 }
 function setBeat(n){
@@ -619,15 +644,33 @@ document.addEventListener('mouseup', e=>{
   fillDown(dragFrom, to);
 });
 
+/* Page pixels are not grid pixels: the sheet sits inside #top, which is scaled, so a
+   page-pixel offset assigned to a CSS left/top lands short of the cell it was measured
+   from. Every measurement below is converted into the grid's own pixels first. */
+function gridScale(){
+  const g = document.getElementById('gridwrap');
+  const r = g.getBoundingClientRect();
+  return (r.width && g.offsetWidth) ? r.width / g.offsetWidth : 1;
+}
+
+/* The fill preview marks only the cells the fill will write into. The source cell keeps its
+   own solid border, the dashed box is inset 2px inside the target cells so the dashes can
+   never cross a glyph at any row height, and it stays in the source column because that is
+   the only column a fill writes. */
 function drawRange(from, to){
   const sr = document.getElementById('selrange');
+  const gw = document.getElementById('gridwrap').getBoundingClientRect(), k = gridScale();
   const a = cellEl(from).getBoundingClientRect(), b = cellEl(to).getBoundingClientRect();
-  const gw = document.getElementById('gridwrap').getBoundingClientRect();
-  const top = Math.min(a.top,b.top)-gw.top, left = Math.min(a.left,b.left)-gw.left;
+  const fr = parseInt(from.match(/\d+/)[0], 10), tr = parseInt(to.match(/\d+/)[0], 10);
+  if(tr === fr){ sr.style.display='none'; return; }
+  const y0 = tr > fr ? a.bottom : b.top;
+  const y1 = tr > fr ? b.bottom : a.top;
+  const INSET = 2;
   sr.style.display='block';
-  sr.style.top = top+'px'; sr.style.left = left+'px';
-  sr.style.width = (Math.max(a.right,b.right)-Math.min(a.left,b.left))+'px';
-  sr.style.height = (Math.max(a.bottom,b.bottom)-Math.min(a.top,b.top))+'px';
+  sr.style.left = ((a.left - gw.left)/k + INSET) + 'px';
+  sr.style.top = ((y0 - gw.top)/k + INSET) + 'px';
+  sr.style.width = (a.width/k - 2*INSET) + 'px';
+  sr.style.height = ((y1 - y0)/k - 2*INSET) + 'px';
 }
 function fillDown(from, to){
   document.getElementById('selrange').style.display='none';

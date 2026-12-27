@@ -1,0 +1,142 @@
+name: Tutorial episode
+
+# Manual only. One episode, whole, in the cloud: record the page in Chrome, push the lip-sync
+# notebook to Kaggle on the KAGGLE_API_TOKEN bearer, wait for the band, collect it, composite
+# it into the layout, and upload the finished mp4 as an artifact.
+#
+# It posts nothing on its own. The publish job runs only when the TUTORIAL_PUBLISH repository
+# variable is 'true'; until pk sets it, a run ends with the artifact and no secret is touched.
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: 'Episode id under tutorial/episodes/ (for example ep03)'
+        required: true
+        type: string
+        default: ep03
+
+permissions:
+  contents: read
+
+# One build and one GPU job at a time: a second run would queue a second Kaggle session behind
+# the first, and the chain's rule is one session at a time.
+concurrency:
+  group: tutorial-episode
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python3 -m pip install --user --break-system-packages numpy pillow
+          google-chrome --version
+          cd tutorial
+          # node_modules is committed as a symlink into the machine that built the videos, so
+          # there is nothing to install over. Drop the link, then install the one dependency.
+          if [ -L node_modules ]; then rm node_modules; fi
+          npm install --no-audit --no-fund
+
+      - name: The episode exists
+        env:
+          EP: ${{ inputs.episode }}
+        run: |
+          test -f "tutorial/episodes/$EP.json" || { echo "there is no tutorial/episodes/$EP.json"; exit 1; }
+          test -f "tutorial/voice/$EP-narration.wav" || { echo "there is no tutorial/voice/$EP-narration.wav"; exit 1; }
+
+      - name: 1. Record, assemble, sound and narration
+        env:
+          EP: ${{ inputs.episode }}
+        run: python3 scripts/build_episode.py "$EP" --no-band
+
+      - name: 2. Push the lip-sync to Kaggle and wait for the band
+        env:
+          EP: ${{ inputs.episode }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          python3 scripts/kaggle_push_bearer.py wait \
+            tutorial/photo.jpg "tutorial/voice/$EP-narration.mp3" "tutorial/band/$EP" \
+            --max-wait-min 110
+
+      - name: 3. Composite the band into the episode
+        env:
+          EP: ${{ inputs.episode }}
+        run: |
+          python3 tutorial/compose_band.py "tutorial/band/$EP/esrgan_strip_1080x960.mp4" \
+            "tutorial/videos/$EP-silent.mp4" "tutorial/voice/$EP-narration.wav" \
+            "tutorial/rec-$EP/sfx.wav" "tutorial/videos/$EP"
+
+      - name: 4. What the run made
+        if: always()
+        env:
+          EP: ${{ inputs.episode }}
+        run: |
+          {
+            echo "## Tutorial episode: $EP"
+            echo
+            echo '```'
+            for f in "tutorial/videos/$EP-final.mp4" "tutorial/videos/$EP-silent.mp4"; do
+              if [ -f "$f" ]; then
+                printf '%-40s %8s KB  %ss\n' "$f" \
+                  "$(( $(stat -c%s "$f") / 1024 ))" \
+                  "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")"
+              fi
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the episode
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-${{ inputs.episode }}
+          path: |
+            tutorial/videos/${{ inputs.episode }}-final.mp4
+            tutorial/videos/${{ inputs.episode }}-silent.mp4
+            tutorial/rec-${{ inputs.episode }}/progress.log
+          retention-days: 14
+          if-no-files-found: warn
+
+  publish:
+    # Off until pk turns it on. The variable is the switch; nothing here reads a secret or
+    # reaches a channel while it is unset.
+    needs: build
+    if: vars.TUTORIAL_PUBLISH == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write          # publish_episode.py hosts the mp4 on the reels branch
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tutorial-${{ inputs.episode }}
+          path: out
+
+      - name: Publish to the channels
+        env:
+          EP: ${{ inputs.episode }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          TITLE=$(python3 -c "import json,os;print(json.load(open('tutorial/episodes/%s.json'%os.environ['EP']))['title'])")
+          CAPTION=$(python3 -c "import json,os;print(json.load(open('tutorial/episodes/%s.json'%os.environ['EP']))['caption'])")
+          if [ ! -f "$CAPTION" ]; then
+            echo "no caption file at $CAPTION, and publishing needs one written first"
+            exit 1
+          fi
+          python3 scripts/publish_episode.py --video "out/$EP-final.mp4" --episode "$EP" \
+            --title "$TITLE" --caption-file "$CAPTION"

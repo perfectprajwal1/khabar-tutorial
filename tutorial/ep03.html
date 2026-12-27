@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ne">
+<html lang="ne" class="recorded">
 <head>
 <meta charset="utf-8">
 <title>Excel IF — Khabar Minute tutorial</title>
@@ -191,6 +191,9 @@
   footer .dots i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.22);display:block;transition:all .3s;}
   footer .dots i.on{background:var(--red);width:34px;border-radius:6px;}
 
+  /* The recorded page opens finished. The entrance fade is a look for a human opening the
+     file; under a voice it reads as a broken export, so on this page frame 0 is the sheet. */
+  html.recorded .intro, html.recorded #win{opacity:1;transform:none;transition:none;}
   .intro{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease;}
   body.ready .intro{opacity:1;transform:none;}
   body.ready .d1{transition-delay:.05s}
@@ -340,7 +343,7 @@ const rowsEl = document.getElementById('rows');
 const namebox = document.getElementById('namebox');
 const ftext = document.getElementById('ftext');
 const dots = [...document.querySelectorAll('#dots i')];
-let selected = null, editing = null, beat = 0, pendingClear = false, dirty = false;
+let selected = null, editing = null, pendingClear = false, dirty = false;
 
 /* ---------- build grid ---------- */
 for(let r=1;r<=ROWS;r++){
@@ -479,38 +482,63 @@ function shiftRefs(raw, dr){
   return raw.replace(/(\$?[A-Z]{1,2})(\$?)(\d+)/g, (m,c,dollar,r)=> dollar ? m : c + (parseInt(r,10)+dr));
 }
 
-/* ---------- caption / dots ---------- */
-const CAPTIONS = [
-  'अंक हेरेर <b>पास</b> कि <b>फेल</b> लेख्ने काम Excel ले गरोस्।',
-  '<code>C2</code> मा फर्मुला लेख्नुहोस् — <b>=IF(B2&gt;=40,"पास","फेल")</b>',
-  '<b>B2&gt;=40</b> सर्त · <b>"पास"</b> सर्त मिले · <b>"फेल"</b> नमिले',
-  'सेलको <b>कुनामा</b> तान्नुहोस् — पाँचै जनाको नतिजा तयार।',
-  '<b>&gt;</b> लेख्दा बराबर ४० ल्याउने पनि <b>फेल</b> हुन्छ — ध्यान दिनुहोस्।',
-  '<b>&gt;=</b> लेख्नुहोस् — बराबर अंक पनि पास। सर्त ठ्याक्कै लेख्नु नै काम।',
-  'यति नै! अब तपाईं आफैं <b>IF</b> ले निर्णय गर्न सक्नुहुन्छ।'
-];
+/* ---------- caption band: one clock, from the episode timeline ----------
+   The band is not driven by anything this page does. __captions() is handed the episode's
+   own schedule ({from, to, html, dots} per voice line) and the video-time offset of this
+   page's clock, and one timer moves the band. No hook in this page may call into it. */
 const capEl = document.getElementById('caption');
 const capBody = document.getElementById('capbody');
-function setCaption(html, n){
-  capEl.classList.remove('on');
-  setTimeout(()=>{ capBody.innerHTML = html; capEl.classList.add('on'); }, 150);
-  if(n !== undefined) dots.forEach((d,i)=> d.classList.toggle('on', i===n));
+let capList = [], capIdx = -2, capT0 = 0, capOffset = 0;
+function capAt(t){
+  let i = -1;
+  for(let n = 0; n < capList.length; n++) if(t >= capList[n].from) i = n;
+  if(i === capIdx) return;
+  capIdx = i;
+  if(i < 0){ capEl.classList.remove('on'); return; }
+  const c = capList[i];
+  capBody.innerHTML = c.html;
+  capEl.classList.add('on');
+  if(c.dots !== undefined) dots.forEach((d,k)=> d.classList.toggle('on', k === c.dots));
 }
+window.__captions = (list, offset) => {
+  capList = list.slice().sort((a,b)=> a.from - b.from);
+  capIdx = -2; capOffset = offset || 0;
+  capT0 = performance.now();
+  const tick = () => { capAt((performance.now() - capT0) / 1000 + capOffset); requestAnimationFrame(tick); };
+  tick();
+  return capList.length;
+};
+/* The badge annotates a cell, so it is placed in the grid's own pixels: the sheet sits
+   inside a scaled #top, and page pixels written straight into left/top land short of the
+   cell they were measured from. It goes above the cell, else below it, else beside it,
+   never over the header row, never over the value it is annotating, always inside the
+   sheet panel. */
 function showBadge(sel){
-  const r = document.querySelector(sel).getBoundingClientRect();
+  const cell = document.querySelector(sel);
   const b = document.getElementById('badge');
-  b.style.left = (r.left - 150) + 'px';
-  b.style.top = (r.top - 30) + 'px';
+  const topEl = document.getElementById('top'), panelEl = document.getElementById('win');
+  const k = gridScale();
+  const tr = topEl.getBoundingClientRect(), pr = panelEl.getBoundingClientRect();
+  const r = cell.getBoundingClientRect();
+  const L = v => (v - tr.left) / k, T = v => (v - tr.top) / k;
+  const cx = L(r.left), cy = T(r.top), cw = r.width / k, ch = r.height / k;
+  const head = document.querySelector('#cell-A1');
+  const headBottom = head ? T(head.getBoundingClientRect().bottom) : cy;
+  const bw = b.offsetWidth, bh = b.offsetHeight, GAP = 6;
+  const p = {l: L(pr.left) + 6, t: T(pr.top) + 6, r: L(pr.right) - 6, b: T(pr.bottom) - 6};
+  const overCell = (x, y) => x + bw > cx && x < cx + cw && y + bh > cy && y < cy + ch;
+  const fits = (x, y) => x >= p.l && x + bw <= p.r && y >= p.t && y + bh <= p.b &&
+                         y >= headBottom &&                       /* never over the header row */
+                         !overCell(x, y);                         /* never over the cell's value */
+  const spots = [
+    [cx + cw + GAP, cy + (ch - bh) / 2],  /* beside the cell, in the empty column */
+    [cx, cy - bh - GAP],                  /* above it */
+    [cx, cy + ch + GAP]                   /* below it */
+  ];
+  const spot = spots.find(s => fits(s[0], s[1])) || spots[0];
+  b.style.left = spot[0] + 'px';
+  b.style.top = spot[1] + 'px';
   b.classList.add('on');
-}
-function setBeat(n){
-  beat = n;
-  capEl.classList.remove('on');
-  setTimeout(()=>{
-    capBody.innerHTML = CAPTIONS[n];
-    capEl.classList.add('on');
-  }, 160);
-  dots.forEach((d,i)=> d.classList.toggle('on', i===n));
 }
 
 /* ---------- selection ---------- */
@@ -529,7 +557,6 @@ function select(ref, edit){
   fh.className='fillhandle';
   el.appendChild(fh);
   namebox.textContent = ref;
-  if(ref === 'C2' && beat < 1) setBeat(1);
   const m = model[ref];
   ftext.textContent = m ? (m.raw != null ? m.raw : m.val) : '';
   if(edit){
@@ -598,11 +625,9 @@ function commit(ref){
     setTimeout(showAnatomy, 650);
   }
   if(ref === 'C4' && f === '=IF(B4>40,"पास","फेल")'){
-    setCaption(CAPTIONS[4], 4);
     setTimeout(()=>showBadge('#cell-C4'), 450);
   }
   if(ref === 'C4' && f === '=IF(B4>=40,"पास","फेल")'){
-    setCaption(CAPTIONS[5], 5);
     setTimeout(()=>{ showEndCard(); }, 1400);
   }
   recalcAll();
@@ -610,7 +635,7 @@ function commit(ref){
 
 /* ---------- anatomy ---------- */
 const anatomy = document.getElementById('anatomy');
-function showAnatomy(){ anatomy.classList.add('on'); setBeat(2); }
+function showAnatomy(){ anatomy.classList.add('on'); }
 function hideAnatomy(){ anatomy.classList.remove('on'); }
 
 /* ---------- fill handle drag ---------- */
@@ -618,7 +643,6 @@ let dragging = false, dragFrom = null;
 document.addEventListener('mousedown', e=>{
   if(!e.target.classList.contains('fillhandle')) return;
   dragging = true; dragFrom = selected;
-  setBeat(3);
   e.preventDefault(); e.stopPropagation();
 });
 document.addEventListener('mousemove', e=>{
@@ -638,15 +662,33 @@ document.addEventListener('mouseup', e=>{
   fillDown(dragFrom, to);
 });
 
+/* Page pixels are not grid pixels: the sheet sits inside #top, which is scaled, so a
+   page-pixel offset assigned to a CSS left/top lands short of the cell it was measured
+   from. Every measurement below is converted into the grid's own pixels first. */
+function gridScale(){
+  const g = document.getElementById('gridwrap');
+  const r = g.getBoundingClientRect();
+  return (r.width && g.offsetWidth) ? r.width / g.offsetWidth : 1;
+}
+
+/* The fill preview marks only the cells the fill will write into. The source cell keeps its
+   own solid border, the dashed box is inset 2px inside the target cells so the dashes can
+   never cross a glyph at any row height, and it stays in the source column because that is
+   the only column a fill writes. */
 function drawRange(from, to){
   const sr = document.getElementById('selrange');
+  const gw = document.getElementById('gridwrap').getBoundingClientRect(), k = gridScale();
   const a = cellEl(from).getBoundingClientRect(), b = cellEl(to).getBoundingClientRect();
-  const gw = document.getElementById('gridwrap').getBoundingClientRect();
-  const top = Math.min(a.top,b.top)-gw.top, left = Math.min(a.left,b.left)-gw.left;
+  const fr = parseInt(from.match(/\d+/)[0], 10), tr = parseInt(to.match(/\d+/)[0], 10);
+  if(tr === fr){ sr.style.display='none'; return; }
+  const y0 = tr > fr ? a.bottom : b.top;
+  const y1 = tr > fr ? b.bottom : a.top;
+  const INSET = 2;
   sr.style.display='block';
-  sr.style.top = top+'px'; sr.style.left = left+'px';
-  sr.style.width = (Math.max(a.right,b.right)-Math.min(a.left,b.left))+'px';
-  sr.style.height = (Math.max(a.bottom,b.bottom)-Math.min(a.top,b.top))+'px';
+  sr.style.left = ((a.left - gw.left)/k + INSET) + 'px';
+  sr.style.top = ((y0 - gw.top)/k + INSET) + 'px';
+  sr.style.width = (a.width/k - 2*INSET) + 'px';
+  sr.style.height = ((y1 - y0)/k - 2*INSET) + 'px';
 }
 function fillDown(from, to, quiet){
   if(!quiet) document.getElementById('selrange').style.display='none';
@@ -677,14 +719,15 @@ function keepRange(from, to){
     const fh = e.querySelector('.fillhandle'); if(fh) fh.remove();
   });
   editing = null; selected = to;
-  const gw = document.getElementById('gridwrap').getBoundingClientRect();
+  const gwEl = document.getElementById('gridwrap');
+  const gw = gwEl.getBoundingClientRect(), k = gridScale();
   const a = cellEl(from).getBoundingClientRect(), b = cellEl(to).getBoundingClientRect();
-  const x = Math.min(a.left,b.left)-gw.left, y = Math.min(a.top,b.top)-gw.top;
-  const w = Math.max(a.right,b.right)-Math.min(a.left,b.left);
-  const h = Math.max(a.bottom,b.bottom)-Math.min(a.top,b.top);
+  const x = (Math.min(a.left,b.left)-gw.left)/k, y = (Math.min(a.top,b.top)-gw.top)/k;
+  const w = (Math.max(a.right,b.right)-Math.min(a.left,b.left))/k;
+  const h = (Math.max(a.bottom,b.bottom)-Math.min(a.top,b.top))/k;
   const svg = document.getElementById('ants');
   svg.style.display='block';
-  svg.setAttribute('width', gw.width); svg.setAttribute('height', gw.height);
+  svg.setAttribute('width', gwEl.offsetWidth); svg.setAttribute('height', gwEl.offsetHeight);
   const r = svg.querySelector('rect');
   r.setAttribute('x', x-1); r.setAttribute('y', y-1);
   r.setAttribute('width', w); r.setAttribute('height', h);
@@ -698,12 +741,12 @@ function keepRange(from, to){
 
 /* ---------- end card ---------- */
 const endcard = document.getElementById('endcard');
-function showEndCard(){ document.getElementById('badge').classList.remove('on'); endcard.classList.add('on'); setBeat(6); setTimeout(()=>capEl.classList.remove('on'), 220); }
+function showEndCard(){ document.getElementById('badge').classList.remove('on'); endcard.classList.add('on'); }
 
 /* ---------- boot ---------- */
 window.__boot = () => {
   document.body.classList.add('ready');
-  setTimeout(()=>{ setBeat(0); select('A1', false); }, 900);
+  setTimeout(()=>{ select('A1', false); }, 900);
 };
 window.addEventListener('load', ()=>{ document.fonts.ready.then(()=>{ window.__fontsReady = true; }); });
 
@@ -783,7 +826,7 @@ window.__drag = async (fromSel, toSel, dur=900) => {
   document.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true,clientX:b.x,clientY:b.y,button:0}));
   return true;
 };
-window.__state = () => ({beat, selected, editing});
+window.__state = () => ({capIdx, selected, editing});
 </script>
 
 </body>

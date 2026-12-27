@@ -53,7 +53,21 @@ await Runtime.evaluate({ expression: `(()=>{
   let i=0; setInterval(()=>{ d.style.opacity=String(0.004+0.004*Math.sin(i++/6)); }, 95);
 })()` });
 
+// the screencast starts from the last composited frame; make sure that frame is the finished
+// page and not the early paint the parser made before the grid was built
+await Runtime.evaluate({ expression: 'new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,200))))', awaitPromise: true });
 await Page.startScreencast({ format: 'jpeg', quality: 76, maxWidth: 1080, maxHeight: 1920, everyNthFrame: 1 });
+// The caption band runs on video time, so it is armed as soon as there is a first frame to
+// measure from, not later in the scenario where it would start half a second behind.
+const scen = JSON.parse(fs.readFileSync(SCEN, 'utf8'));
+const capStep = scen.find(s => s.op === 'captions');
+if (capStep) {
+  for (let i = 0; i < 60 && !frames.length; i++) await sleep(20);
+  const tl = JSON.parse(fs.readFileSync(capStep.file, 'utf8'));
+  const off = frames.length ? Math.max(0, Date.now() / 1000 - frames[0].t) : 0;
+  await Runtime.evaluate({ expression: `window.__captions(${JSON.stringify(tl.captions)}, ${off.toFixed(3)})` });
+  LOG('captions ' + tl.captions.length + ' offset ' + off.toFixed(3));
+}
 await sleep(400);
 
 const marks = [];
@@ -79,7 +93,6 @@ async function pressEnter() {
   await Input.dispatchKeyEvent({ type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
 }
 
-const scen = JSON.parse(fs.readFileSync(SCEN, 'utf8'));
 let T0 = 0;
 for (const st of scen) {
   if (st.mark) { marks.push({ name: st.mark, t: Date.now() / 1000 }); LOG('mark ' + st.mark + ' ' + (Date.now() / 1000 - T0).toFixed(2) + ' frames ' + frames.length); }
@@ -92,6 +105,7 @@ for (const st of scen) {
         LOG('tag ' + process.env.EP_TAG);
       }
       T0 = Date.now() / 1000; break;
+    case 'captions': break;   // armed above, on video time, before the scenario runs
     case 'sleep': await sleep(st.ms); break;
     case 'move': await ev(`window.__moveTo(${JSON.stringify(st.sel)}, ${st.dur || 650})`); await sleep(100); break;
     case 'click': await ev(`window.__clickAt(${JSON.stringify(st.sel)})`); break;

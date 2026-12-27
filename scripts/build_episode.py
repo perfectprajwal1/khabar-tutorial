@@ -95,6 +95,14 @@ def main():
         if r.returncode != 0:
             raise SystemExit('recording failed')
         sh(['python3', 'assemble.py', './' + rec, a.episode])
+        plan = T / 'episodes' / ('%s.timeline.json' % a.episode)
+        if plan.is_file():
+            want = json.loads(plan.read_text())['duration']
+            got = duration(T / 'videos' / ('%s-silent.mp4' % a.episode))
+            if got < want - 0.3:
+                raise SystemExit('%s: the recording is %.2fs but the timeline is %.2fs; the voice '
+                                 'would be cut. Re-record.' % (a.episode, got, want))
+        sh(['python3', str(ROOT / 'scripts' / 'check_captions.py'), a.episode], cwd=ROOT)
         sh(['python3', 'make_audio.py', './' + rec, a.episode])
         narration(spec, rec, T / 'voice' / ('%s-narration.wav' % a.episode))
         if (T / 'episodes' / ('%s.timeline.json' % a.episode)).is_file():
