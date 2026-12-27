@@ -134,6 +134,7 @@ jobs:
         run: |
           TITLE=$(python3 -c "import json,os;print(json.load(open('tutorial/episodes/%s.json'%os.environ['EP']))['title'])")
           CAPTION=$(python3 -c "import json,os;print(json.load(open('tutorial/episodes/%s.json'%os.environ['EP']))['caption'])")
+          CAPTION="tutorial/$CAPTION"   # episode JSON paths are relative to tutorial/
           if [ ! -f "$CAPTION" ]; then
             echo "no caption file at $CAPTION, and publishing needs one written first"
             exit 1
