@@ -35,6 +35,38 @@ def duration(path):
     return float(out.strip() or 0)
 
 
+HOLD_MAX = 1.5      # longest last-frame hold we accept before calling the recording broken
+
+
+def hold_last_frame(path, want):
+    """The recording is allowed to run a little short; the timeline is not allowed to lose its tail.
+
+    How long the scripted page takes to render depends on the machine, so the same scenario can
+    record a second shorter in the cloud than it does locally. When the silent recording comes up
+    short of the timeline, hold its last frame until the timeline ends, so the voice and the
+    caption clock stay the master clock. A gap wider than HOLD_MAX is not a slow machine, it is a
+    broken recording, and holding a still that long would read as a frozen video: that fails.
+    """
+    path = Path(path)
+    got = duration(path)
+    gap = want - got
+    if gap <= 0.05:
+        return got
+    if gap > HOLD_MAX:
+        raise SystemExit('%s: the recording is %.2fs but the timeline is %.2fs, %.2fs short; '
+                         'holding the last frame that long would look wrong. Re-record.'
+                         % (path.name, got, want, gap))
+    tmp = path.with_name(path.stem + '-held.mp4')
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(path),
+                    '-vf', 'tpad=stop_mode=clone:stop_duration=%.3f' % gap,
+                    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
+                    '-movflags', '+faststart', str(tmp)], check=True)
+    tmp.replace(path)
+    print('recording %.2fs is %.2fs short of the timeline; held the last frame to %.2fs'
+          % (got, gap, duration(path)), flush=True)
+    return duration(path)
+
+
 def marks(rec):
     meta = json.loads((T / rec / 'meta.json').read_text())
     frames = sorted(meta['frames'], key=lambda f: f['t'])
@@ -98,10 +130,9 @@ def main():
         plan = T / 'episodes' / ('%s.timeline.json' % a.episode)
         if plan.is_file():
             want = json.loads(plan.read_text())['duration']
-            got = duration(T / 'videos' / ('%s-silent.mp4' % a.episode))
-            if got < want - 0.3:
-                raise SystemExit('%s: the recording is %.2fs but the timeline is %.2fs; the voice '
-                                 'would be cut. Re-record.' % (a.episode, got, want))
+            silent = T / 'videos' / ('%s-silent.mp4' % a.episode)
+            got = hold_last_frame(silent, want)
+            print('%s: recording %.2fs, timeline %.2fs' % (a.episode, got, want), flush=True)
         sh(['python3', str(ROOT / 'scripts' / 'check_captions.py'), a.episode], cwd=ROOT)
         sh(['python3', 'make_audio.py', './' + rec, a.episode])
         narration(spec, rec, T / 'voice' / ('%s-narration.wav' % a.episode))
