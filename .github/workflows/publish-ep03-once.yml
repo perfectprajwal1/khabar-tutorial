@@ -14,6 +14,9 @@ concurrency:
   group: tutorial-publish-once
   cancel-in-progress: false
 
+env:
+  PREHOSTED_URL: https://perfectprajwal1.github.io/khabar-tutorial/ep03-final.mp4
+
 jobs:
   publish:
     runs-on: ubuntu-24.04
@@ -64,6 +67,32 @@ jobs:
           sys.exit(r.returncode)
           PY
           python3 -c "import ast; ast.parse(open('scripts/check_video.py').read()); print('wrapper parses')"
+
+      - name: Use the hosted copy, verified by sha256
+        run: |
+          python3 - <<'PY'
+          p = 'scripts/publish_episode.py'
+          s = open(p).read()
+          old = '    url = host(a.video, a.episode)\n'
+          new = (
+              "    url = os.environ['PREHOSTED_URL']\n"
+              "    want = hashlib.sha256(Path(a.video).read_bytes()).hexdigest()\n"
+              "    for _ in range(60):\n"
+              "        try:\n"
+              "            with urllib.request.urlopen(url, timeout=120) as r:\n"
+              "                if hashlib.sha256(r.read()).hexdigest() == want:\n"
+              "                    print('prehosted file verified', url, flush=True)\n"
+              "                    break\n"
+              "        except urllib.error.HTTPError:\n"
+              "            pass\n"
+              "        time.sleep(10)\n"
+              "    else:\n"
+              "        raise SystemExit('the hosted url does not serve this file')\n")
+          assert old in s, 'anchor line not found'
+          open(p, 'w').write(s.replace(old, new, 1))
+          print('patched host() to the prehosted url')
+          PY
+          python3 -c "import ast; ast.parse(open('scripts/publish_episode.py').read()); print('publish script parses')"
 
       - name: Publish to the channels
         env:
