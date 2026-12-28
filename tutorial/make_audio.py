@@ -58,7 +58,8 @@ def thud(amp=0.16):
 # mouse clicks
 for name in [n for n in ['clickC2','clickF2','reselectF2','clickE2','retypeF2','clickD2'] if n in marks]:
     add(click(0.045, 0.22, 1.0), vt(name))
-add(click(0.045, 0.18, 1.0), vt('dragFill') + 0.95)   # drop at end of drag
+if 'dragFill' in marks:
+    add(click(0.045, 0.18, 1.0), vt('dragFill') + 0.95)   # drop at end of drag
 for n in ['enter1','enter2','enterMina','enterWrong']:
     if n in marks: add(thud(0.10), vt(n))
 
@@ -67,6 +68,21 @@ for mark, count in [('typeFormula', 23), ('typeF', 27), ('typeShort', 10)]:
     if mark in marks:
         for i in range(count):
             add(tick(0.075 + random.uniform(-0.015, 0.015)), vt(mark) + i * 0.145)
+
+# any mark the lists above do not name: derive the sound from what the action is called,
+# so an episode that clicks or types under different names is not silent
+named = set(['clickC2','clickF2','reselectF2','clickE2','retypeF2','clickD2','dragFill',
+             'enter1','enter2','enterMina','enterWrong','typeFormula','typeF','typeShort'])
+for name in marks:
+    if name in named:
+        continue
+    if name.startswith(('click', 'reselect')):
+        add(click(0.045, 0.22, 1.0), vt(name))
+    elif name.startswith('enter'):
+        add(thud(0.10), vt(name))
+    elif name.startswith('type'):
+        for i in range(12):
+            add(tick(0.075 + random.uniform(-0.015, 0.015)), vt(name) + i * 0.145)
 
 # normalise to a safe level
 peak = max(abs(x) for x in buf) or 1.0
