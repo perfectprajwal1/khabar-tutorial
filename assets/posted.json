@@ -12,8 +12,9 @@
      "channel": "khabarminute"
     },
     "youtube": {
-     "ok": false,
-     "error": "Invalid post: YouTube description cannot contain < or > characters."
+     "ok": true,
+     "id": "6b31e603463a1e3678b5791d",
+     "channel": "Khabar Minute"
     },
     "instagram": {
      "ok": false,
