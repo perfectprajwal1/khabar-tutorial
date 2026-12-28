@@ -1,0 +1,81 @@
+name: ep04 band collect
+
+# One-off: the ep04 Kaggle session started only at the 110-minute limit, so the build run
+# exited before collecting it. This waits for that same session, collects the band it
+# renders, rebuilds the silent cut and composites, without pushing a second GPU job.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EP: ep04
+
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Tools
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python3 -m pip install --user --break-system-packages numpy pillow
+          cd tutorial
+          if [ -L node_modules ]; then rm node_modules; fi
+          npm install --no-audit --no-fund
+
+      - name: Wait for the session to finish
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          for i in $(seq 1 80); do
+            s=$(python3 scripts/kaggle_push_bearer.py status | tail -1)
+            echo "attempt $i: $s"
+            case "$s" in
+              *complete*) echo "session complete"; exit 0;;
+              *error*|*fail*|*cancel*) echo "session did not finish cleanly"; exit 1;;
+            esac
+            sleep 60
+          done
+          echo "still not complete after 80 minutes"; exit 1
+
+      - name: Rebuild the silent cut and its sfx
+        run: python3 scripts/build_episode.py "$EP" --no-band
+
+      - name: Collect the band
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: python3 scripts/kaggle_push_bearer.py collect "tutorial/band/$EP"
+
+      - name: Composite the band into the episode
+        run: |
+          python3 tutorial/compose_band.py "tutorial/band/$EP/esrgan_strip_1080x960.mp4" \
+            "tutorial/videos/$EP-silent.mp4" "tutorial/voice/$EP-narration.wav" \
+            "tutorial/rec-$EP/sfx.wav" "tutorial/videos/$EP"
+
+      - name: What the run made
+        if: always()
+        run: |
+          for f in "tutorial/videos/$EP-final.mp4" "tutorial/videos/$EP-silent.mp4"; do
+            if [ -f "$f" ]; then
+              printf '%s %s KB %ss\n' "$f" "$(( $(stat -c%s "$f") / 1024 ))" "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")"
+            fi
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tutorial-${{ env.EP }}
+          path: |
+            tutorial/videos/ep04-final.mp4
+            tutorial/videos/ep04-silent.mp4
+          retention-days: 14
+          if-no-files-found: warn
