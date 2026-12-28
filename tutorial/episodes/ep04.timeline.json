@@ -1,0 +1,138 @@
+{
+ "episode": "ep04",
+ "lines": [
+  {
+   "file": "ep04-L1.wav",
+   "start": 0.35,
+   "end": 3.09
+  },
+  {
+   "file": "ep04-L2.wav",
+   "start": 5.85,
+   "end": 8.75
+  },
+  {
+   "file": "ep04-L3.wav",
+   "start": 10.85,
+   "end": 13.67
+  },
+  {
+   "file": "ep04-L4.wav",
+   "start": 16.85,
+   "end": 19.43
+  },
+  {
+   "file": "ep04-L5.wav",
+   "start": 23.35,
+   "end": 26.23
+  },
+  {
+   "file": "ep04-L6.wav",
+   "start": 28.85,
+   "end": 30.85
+  },
+  {
+   "file": "ep04-L7.wav",
+   "start": 34.35,
+   "end": 36.75
+  },
+  {
+   "file": "ep04-L8.wav",
+   "start": 39.85,
+   "end": 42.53
+  }
+ ],
+ "beats": [
+  {
+   "name": "hook",
+   "start": 0.0,
+   "end": 5.5
+  },
+  {
+   "name": "where",
+   "start": 5.5,
+   "end": 10.5
+  },
+  {
+   "name": "wrong",
+   "start": 10.5,
+   "end": 16.5
+  },
+  {
+   "name": "move",
+   "start": 16.5,
+   "end": 23.0
+  },
+  {
+   "name": "result",
+   "start": 23.0,
+   "end": 28.5
+  },
+  {
+   "name": "control",
+   "start": 28.5,
+   "end": 34.0
+  },
+  {
+   "name": "why",
+   "start": 34.0,
+   "end": 39.5
+  },
+  {
+   "name": "end",
+   "start": 39.5,
+   "end": 45.5
+  }
+ ],
+ "duration": 45.5,
+ "captions": [
+  {
+   "from": 0.35,
+   "to": 5.85,
+   "dots": 0,
+   "html": "चार जनाको पैसा जोड्दा <b>हजार</b> रुपैयाँ हरायो!"
+  },
+  {
+   "from": 5.85,
+   "to": 10.85,
+   "dots": 1,
+   "html": "गल्ती तपाईंको होइन, <b>जोड्ने लाइनमा</b> छ।"
+  },
+  {
+   "from": 10.85,
+   "to": 16.85,
+   "dots": 2,
+   "html": "<code>SUM</code> ले दीपेशको लाइनसम्म पुगेको छैन।"
+  },
+  {
+   "from": 16.85,
+   "to": 23.35,
+   "dots": 3,
+   "html": "<code>B4</code> लाई <b>B5</b> बनाउनुस्।"
+  },
+  {
+   "from": 23.35,
+   "to": 28.85,
+   "dots": 4,
+   "html": "<code>Enter</code> थिच्नुस्, अब <b>पूरा जम्मा</b> आयो।"
+  },
+  {
+   "from": 28.85,
+   "to": 34.35,
+   "dots": 5,
+   "html": "खर्चको जोड चाहिँ <b>पहिल्यै सही</b> थियो।"
+  },
+  {
+   "from": 34.35,
+   "to": 39.85,
+   "dots": 6,
+   "html": "<code>SUM</code> ले <b>छानिएको लाइन</b> मात्र जोड्छ।"
+  },
+  {
+   "from": 39.85,
+   "to": 45.5,
+   "dots": 7,
+   "html": "आफ्नो <code>Excel</code> मा आजै एकचोटि जोडेर हेर्नुहोस्।"
+  }
+ ]
+}

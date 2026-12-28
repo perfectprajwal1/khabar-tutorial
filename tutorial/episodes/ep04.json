@@ -1,0 +1,165 @@
+{
+ "id": "ep04",
+ "title": "SUM: छुटेको लाइन जोड्ने (Excel बेसिक्स ०४)",
+ "page": "ep04.html",
+ "scenario": "scenarios/ep04.json",
+ "caption": "out/ep04-caption.txt",
+ "slot": {
+  "w": 918,
+  "h": 660,
+  "x": 81,
+  "y": 1160
+ },
+ "voice": [
+  {
+   "file": "ep04-L1.wav"
+  },
+  {
+   "file": "ep04-L2.wav"
+  },
+  {
+   "file": "ep04-L3.wav"
+  },
+  {
+   "file": "ep04-L4.wav"
+  },
+  {
+   "file": "ep04-L5.wav"
+  },
+  {
+   "file": "ep04-L6.wav"
+  },
+  {
+   "file": "ep04-L7.wav"
+  },
+  {
+   "file": "ep04-L8.wav"
+  }
+ ],
+ "beats": [
+  {
+   "name": "hook",
+   "do": [],
+   "line": "ep04-L1.wav",
+   "hold": 5.5
+  },
+  {
+   "name": "where",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#cell-B6",
+     "dur": 700,
+     "mark": "moveB6"
+    }
+   ],
+   "line": "ep04-L2.wav",
+   "hold": 5.0
+  },
+  {
+   "name": "wrong",
+   "do": [
+    {
+     "op": "click",
+     "sel": "#cell-B6",
+     "mark": "clickB6"
+    },
+    {
+     "op": "sleep",
+     "ms": 700
+    },
+    {
+     "op": "eval",
+     "expr": "showBadge('#cell-B6')"
+    },
+    {
+     "op": "sleep",
+     "ms": 600
+    }
+   ],
+   "line": "ep04-L3.wav",
+   "hold": 6.0
+  },
+  {
+   "name": "move",
+   "do": [
+    {
+     "op": "click",
+     "sel": "#cell-B6",
+     "mark": "reselectB6"
+    },
+    {
+     "op": "sleep",
+     "ms": 500
+    },
+    {
+     "op": "type",
+     "text": "=SUM(B2:B5)",
+     "delay": 110,
+     "mark": "typeRight"
+    }
+   ],
+   "line": "ep04-L4.wav",
+   "hold": 6.5
+  },
+  {
+   "name": "result",
+   "do": [
+    {
+     "op": "key",
+     "mark": "enterRight"
+    },
+    {
+     "op": "sleep",
+     "ms": 900
+    }
+   ],
+   "line": "ep04-L5.wav",
+   "hold": 5.5
+  },
+  {
+   "name": "control",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#cell-C6",
+     "dur": 600,
+     "mark": "moveC6"
+    },
+    {
+     "op": "click",
+     "sel": "#cell-C6"
+    }
+   ],
+   "line": "ep04-L6.wav",
+   "hold": 5.5
+  },
+  {
+   "name": "why",
+   "do": [],
+   "line": "ep04-L7.wav",
+   "hold": 5.5
+  },
+  {
+   "name": "end",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#dots",
+     "dur": 900,
+     "mark": "endHold"
+    },
+    {
+     "op": "eval",
+     "expr": "showEndCard()"
+    },
+    {
+     "op": "sleep",
+     "ms": 1200
+    }
+   ],
+   "line": "ep04-L8.wav",
+   "hold": 6.0
+  }
+ ]
+}

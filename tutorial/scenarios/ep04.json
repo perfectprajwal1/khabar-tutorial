@@ -1,0 +1,107 @@
+[
+  {
+    "op": "boot"
+  },
+  {
+    "op": "sleep",
+    "ms": 5500
+  },
+  {
+    "op": "move",
+    "sel": "#cell-B6",
+    "dur": 700,
+    "mark": "moveB6"
+  },
+  {
+    "op": "sleep",
+    "ms": 4200
+  },
+  {
+    "op": "click",
+    "sel": "#cell-B6",
+    "mark": "clickB6"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "eval",
+    "expr": "showBadge('#cell-B6')"
+  },
+  {
+    "op": "sleep",
+    "ms": 600
+  },
+  {
+    "op": "sleep",
+    "ms": 4600
+  },
+  {
+    "op": "click",
+    "sel": "#cell-B6",
+    "mark": "reselectB6"
+  },
+  {
+    "op": "sleep",
+    "ms": 500
+  },
+  {
+    "op": "type",
+    "text": "=SUM(B2:B5)",
+    "delay": 110,
+    "mark": "typeRight"
+  },
+  {
+    "op": "sleep",
+    "ms": 4740
+  },
+  {
+    "op": "key",
+    "mark": "enterRight"
+  },
+  {
+    "op": "sleep",
+    "ms": 900
+  },
+  {
+    "op": "sleep",
+    "ms": 4550
+  },
+  {
+    "op": "move",
+    "sel": "#cell-C6",
+    "dur": 600,
+    "mark": "moveC6"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-C6"
+  },
+  {
+    "op": "sleep",
+    "ms": 4750
+  },
+  {
+    "op": "sleep",
+    "ms": 5500
+  },
+  {
+    "op": "move",
+    "sel": "#dots",
+    "dur": 900,
+    "mark": "endHold"
+  },
+  {
+    "op": "eval",
+    "expr": "showEndCard()"
+  },
+  {
+    "op": "sleep",
+    "ms": 1200
+  },
+  {
+    "op": "sleep",
+    "ms": 3750
+  }
+]
