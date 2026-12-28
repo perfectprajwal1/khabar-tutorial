@@ -36,6 +36,11 @@ python3 mux2.py ./rec vlookup      # needs the voice WAVs, see below
 
 ## Adding the next formula
 
+Before anything else, read [CARD-SPEC.md](CARD-SPEC.md). It is pk's approved spec for this
+lane: the frame and its zones, the card inside the sheet panel, the palette and contrast, the
+caption clock, the eight script slots and the language rules, and the list of things that must
+not change between episodes. A new episode that does not pass that checklist does not get shown.
+
 1. Copy `ep02.html` to `ep03.html`. Keep the CSS and the script; change four blocks: the `DATA` table, the `COLS` widths, the `CAPTIONS` array, and the two cards (`#anatomy`, `#endcard`). Change the headline and the `TUTORIAL 0N` tag.
 2. If the formula is not CONCATENATE or VLOOKUP, add it to the small evaluator: `parseTerm` dispatches function names, `vlookup()` is the model to copy. Absolute references (`$A$2`) are handled by `shiftRefs`, which must not shift them when a formula is filled down.
 3. Write `scenarios/ep03.json`: a sleep for the intro, then click and type the formula, a hold while the explain card is up, a drag for the fill, one beat per teaching point, and a hold for the end card. Put a `mark` on every step the voice has to land on.
