@@ -1,0 +1,62 @@
+name: Publish ep03 once
+
+# One-off: publish the ep03-final.mp4 that run 52192996531 already built (the font-fixed cut)
+# without rebuilding it. Same script, same secrets and same ledger as the publish job in
+# tutorial-episode.yml. Delete this file once ep03 is out.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: tutorial-publish-once
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tutorial-ep03
+          path: out
+          run-id: 52192996531
+          github-token: ${{ github.token }}
+
+      - name: Show what came back
+        run: find out -type f -printf '%p %s\n'
+
+      - name: Publish to the channels
+        env:
+          EP: ep03
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          TITLE=$(python3 -c "import json,os;print(json.load(open('tutorial/episodes/%s.json'%os.environ['EP']))['title'])")
+          CAPTION=$(python3 -c "import json,os;print(json.load(open('tutorial/episodes/%s.json'%os.environ['EP']))['caption'])")
+          CAPTION="tutorial/$CAPTION"
+          if [ ! -f "$CAPTION" ]; then echo "no caption file at $CAPTION"; exit 1; fi
+          VIDEO=$(find out -name "$EP-final.mp4" | head -1)
+          if [ -z "$VIDEO" ]; then echo "no $EP-final.mp4 in the artifact"; exit 1; fi
+          echo "video: $VIDEO"
+          python3 scripts/publish_episode.py --video "$VIDEO" --episode "$EP" --title "$TITLE" --caption-file "$CAPTION"
+
+      - name: Record the ledger so nothing reposts
+        if: always()
+        run: |
+          if git diff --quiet -- assets/posted.json; then echo "ledger unchanged"; exit 0; fi
+          git config user.name "khabar-tutorial"
+          git config user.email "khabarminute@gmail.com"
+          git add assets/posted.json
+          git commit -m "ledger: ep03 published"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
