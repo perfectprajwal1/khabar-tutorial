@@ -123,6 +123,14 @@ jobs:
           name: tutorial-${{ inputs.episode }}
           path: out
 
+      - name: Tools
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -1
+
       - name: Publish to the channels
         env:
           EP: ${{ inputs.episode }}
