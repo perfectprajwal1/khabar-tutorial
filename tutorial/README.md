@@ -53,6 +53,7 @@ not change between episodes. A new episode that does not pass that checklist doe
 - The explain card sits inside the sheet panel. If a card grows, shrink the card, not the sheet.
 - Long formulas clip inside their cell (the cell is a flex item with `min-width: 0`); never let a cell widen and push the columns.
 - The voice is never time-stretched. If a line does not fit, lengthen the sleep and re-record; the video is cheap, the voice is not.
+- The planner sets the pace, not a guessed hold: each line starts 0.35 s after the previous one ends, and the last beat stops 0.5 s after the final word, so the reel never sits in dead air. `hold` in an episode spec now only sizes a beat that has no line; when a beat's own actions outlast its line, that beat grows and the next line follows. Caption windows are re-timed with the lines on every plan, so the band cannot drift from the voice.
 - The face slot in `ep02.html` is 918x660 at x 81, y 1160. A 496-square clip centred in it sits at x 292, y 1332. Keep the slot empty until a lip-synced clip exists.
 
 ## The face band (added 26 Dec 2026)
