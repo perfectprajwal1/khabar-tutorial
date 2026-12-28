@@ -12,9 +12,10 @@
      "channel": "khabarminute"
     },
     "youtube": {
-     "ok": true,
+     "ok": false,
+     "status": "error",
      "id": "6b31e603463a1e3678b5791d",
-     "channel": "Khabar Minute"
+     "error": "Buffer: channel limit of 1 post per 24 hours; not published. Retry queued after the window."
     },
     "instagram": {
      "ok": false,
