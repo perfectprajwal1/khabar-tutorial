@@ -3,6 +3,10 @@
     "op": "boot"
   },
   {
+    "op": "captions",
+    "file": "episodes/ep04.timeline.json"
+  },
+  {
     "op": "sleep",
     "ms": 5500
   },
