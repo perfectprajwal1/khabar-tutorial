@@ -64,6 +64,23 @@ const capStep = scen.find(s => s.op === 'captions');
 if (capStep) {
   for (let i = 0; i < 60 && !frames.length; i++) await sleep(20);
   const tl = JSON.parse(fs.readFileSync(capStep.file, 'utf8'));
+  // Paint the band once before the clock starts. The first caption is due a third of a
+  // second in, and a cold first paint (fonts, the band's flex layout) can eat most of that,
+  // which reads as an empty band on the opening frame. Rendering it, forcing layout and
+  // waiting two frames here makes the real first paint cheap and the timing repeatable.
+  await Runtime.evaluate({ expression: `(async () => {
+    const el = document.getElementById('caption'), body = document.getElementById('capbody');
+    if (!el || !body) return 'no band';
+    const first = ${JSON.stringify(tl.captions)}[0];
+    body.innerHTML = first.html; el.classList.add('on');
+    el.getBoundingClientRect();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const painted = body.getBoundingClientRect().height;
+    el.classList.remove('on'); body.innerHTML = '';
+    el.getBoundingClientRect();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return painted;
+  })()`, awaitPromise: true }).then(r => LOG('caption band warmed, first line height ' + JSON.stringify(r && r.result && r.result.value)));
   const off = frames.length ? Math.max(0, Date.now() / 1000 - frames[0].t) : 0;
   await Runtime.evaluate({ expression: `window.__captions(${JSON.stringify(tl.captions)}, ${off.toFixed(3)})` });
   LOG('captions ' + tl.captions.length + ' offset ' + off.toFixed(3));
