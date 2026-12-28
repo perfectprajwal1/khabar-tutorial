@@ -1,0 +1,67 @@
+name: TikTok ep04 once
+
+# One-off: post ep04 to the Khabar Minute TikTok channel through Buffer only, with the
+# committed caption, then record it in the ledger. Nothing else is touched here; Instagram
+# and Facebook go through km-cloud's live token separately.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PREHOSTED_URL: https://perfectprajwal1.github.io/km-media/tutorial-ep04.mp4
+  EP: ep04
+
+jobs:
+  tiktok:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Post to TikTok only, then record it
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          src = Path('scripts/publish_episode.py').read_text()
+          assert '\nmain()\n' in src
+          ns = {'__name__': 'pub', '__file__': str(Path('scripts/publish_episode.py').resolve())}
+          exec(compile(src.replace('\nmain()\n', '\n', 1), 'publish_episode', 'exec'), ns)
+          ep = os.environ['EP']
+          spec = json.loads(Path('tutorial/episodes/%s.json' % ep).read_text())
+          caption = Path('tutorial') / spec['caption']
+          text = caption.read_text(encoding='utf-8').strip()
+          print('caption:\n%s\n' % text)
+          key = os.environ['BUFFER_API_KEY']
+          chans = ns['buffer_channels'](key)
+          ch = chans.get('tiktok')
+          if not ch:
+              raise SystemExit('no connected tiktok channel')
+          pid = ns['buffer_post'](key, ch, 'tiktok', text, os.environ['PREHOSTED_URL'], spec['title'])
+          print('tiktok post id:', pid, 'channel:', ch['name'])
+          led_path = Path('assets/posted.json')
+          led = json.loads(led_path.read_text()) if led_path.is_file() else {'posts': []}
+          if any(p['episode'] == ep for p in led['posts']):
+              raise SystemExit('%s already has a ledger entry' % ep)
+          led['posts'].append({'episode': ep, 'title': spec['title'],
+              'url': os.environ['PREHOSTED_URL'],
+              'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+              'results': {'tiktok': {'ok': True, 'id': pid, 'channel': ch['name']}}})
+          led_path.write_text(json.dumps(led, ensure_ascii=False, indent=1))
+          print('ledger: ep04 tiktok recorded')
+          PY
+
+      - name: Commit the ledger
+        run: |
+          git config user.name "khabar-tutorial"
+          git config user.email "khabarminute@gmail.com"
+          git add assets/posted.json
+          git commit -m "ledger: ep04 tiktok posted"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
