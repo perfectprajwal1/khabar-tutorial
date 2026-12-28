@@ -109,7 +109,7 @@ def squeeze(audio, kbps):
     """Mono 16 kHz opus, the same recipe push_lipsync.py uses, when the audio is too big inline."""
     out = Path('/tmp') / (Path(audio).stem + '.ogg')
     r = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(audio), '-ac', '1', '-ar', '16000',
-                        '-c:a', 'libopus', '-b:a', '%dk' % kbps, str(out)],
+                        '-c:a', 'libopus', '-b:a', '%dk' % int(kbps), str(out)],
                        capture_output=True, text=True)
     if r.returncode != 0:
         fail('ffmpeg could not re-encode %s: %s' % (audio, (r.stderr or '').strip()[:200]), 2)
