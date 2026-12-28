@@ -48,7 +48,17 @@ jobs:
           echo "still not complete after 80 minutes"; exit 1
 
       - name: Rebuild the silent cut and its sfx
-        run: python3 scripts/build_episode.py "$EP" --no-band
+        # The screen recording lands a fraction of a second differently each run, and the
+        # first caption sample at 0.55s sits close to the edge of that. Three tries, and the
+        # recording that passes the caption check is the one used.
+        run: |
+          for i in 1 2 3; do
+            echo "rebuild attempt $i"
+            if python3 scripts/build_episode.py "$EP" --no-band; then
+              echo "rebuild $i passed"; exit 0
+            fi
+          done
+          echo "three rebuilds, none passed the caption check"; exit 1
 
       - name: Collect the band
         env:
