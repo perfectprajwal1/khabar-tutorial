@@ -1,0 +1,174 @@
+{
+ "id": "ep05",
+ "title": "COUNTIF: सर्त मिल्ने मात्र गन्ने (Excel बेसिक्स ०५)",
+ "page": "ep05.html",
+ "scenario": "scenarios/ep05.json",
+ "caption": "out/ep05-caption.txt",
+ "slot": {
+  "w": 918,
+  "h": 660,
+  "x": 81,
+  "y": 1160
+ },
+ "captions": [
+  "चार जनाले तिरे, तिर्ने <b>तीन जना</b> मात्र!",
+  "गल्ती तपाईंको होइन, <b>गन्ने फर्मुला</b>मा छ।",
+  "<code>COUNTA</code> ले सबै भरिएको cell गन्छ, सर्त हेर्दैन।",
+  "<code>COUNTIF</code> भित्र स्थिति लेख्नुस्, <b>तिरेको</b>।",
+  "<code>Enter</code> थिच्नुस्, अब <b>तीन जना</b> आयो।",
+  "बाँकी गन्दा <b>एक</b>, जोड्दा चार जना।",
+  "<code>COUNTIF</code> ले <b>सर्त मिल्ने</b> लाइन मात्र गन्छ।",
+  "आफ्नो sheet मा कति जना तिरे, गनेर हेर्नुस्।"
+ ],
+ "voice": [
+  {
+   "file": "ep05-L1.wav"
+  },
+  {
+   "file": "ep05-L2.wav"
+  },
+  {
+   "file": "ep05-L3.wav"
+  },
+  {
+   "file": "ep05-L4.wav"
+  },
+  {
+   "file": "ep05-L5.wav"
+  },
+  {
+   "file": "ep05-L6.wav"
+  },
+  {
+   "file": "ep05-L7.wav"
+  },
+  {
+   "file": "ep05-L8.wav"
+  }
+ ],
+ "beats": [
+  {
+   "name": "hook",
+   "do": [],
+   "line": "ep05-L1.wav"
+  },
+  {
+   "name": "where",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#cell-B6",
+     "dur": 700,
+     "mark": "moveB6"
+    }
+   ],
+   "line": "ep05-L2.wav"
+  },
+  {
+   "name": "wrong",
+   "do": [
+    {
+     "op": "click",
+     "sel": "#cell-C3",
+     "mark": "clickC3"
+    },
+    {
+     "op": "sleep",
+     "ms": 500
+    },
+    {
+     "op": "eval",
+     "expr": "showBadge('#cell-C3')"
+    },
+    {
+     "op": "sleep",
+     "ms": 700
+    }
+   ],
+   "line": "ep05-L3.wav"
+  },
+  {
+   "name": "move",
+   "do": [
+    {
+     "op": "click",
+     "sel": "#cell-B6",
+     "mark": "reselectB6"
+    },
+    {
+     "op": "sleep",
+     "ms": 400
+    },
+    {
+     "op": "type",
+     "text": "=COUNTIF(C2:C5,\"तिरेको\")",
+     "delay": 105,
+     "mark": "typeRight"
+    }
+   ],
+   "line": "ep05-L4.wav"
+  },
+  {
+   "name": "result",
+   "do": [
+    {
+     "op": "key",
+     "mark": "enterRight"
+    },
+    {
+     "op": "sleep",
+     "ms": 900
+    }
+   ],
+   "line": "ep05-L5.wav"
+  },
+  {
+   "name": "control",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#cell-E6",
+     "dur": 600,
+     "mark": "moveE6"
+    },
+    {
+     "op": "click",
+     "sel": "#cell-E6",
+     "mark": "clickE6"
+    }
+   ],
+   "line": "ep05-L6.wav"
+  },
+  {
+   "name": "why",
+   "do": [
+    {
+     "op": "eval",
+     "expr": "keepRange('C2','C5')",
+     "mark": "whyRange"
+    }
+   ],
+   "line": "ep05-L7.wav"
+  },
+  {
+   "name": "end",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#dots",
+     "dur": 900,
+     "mark": "endHold"
+    },
+    {
+     "op": "eval",
+     "expr": "showEndCard()"
+    },
+    {
+     "op": "sleep",
+     "ms": 1200
+    }
+   ],
+   "line": "ep05-L8.wav"
+  }
+ ]
+}

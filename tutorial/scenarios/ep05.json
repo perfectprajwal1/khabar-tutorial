@@ -1,0 +1,117 @@
+[
+  {
+    "op": "boot"
+  },
+  {
+    "op": "captions",
+    "file": "episodes/ep05.timeline.json"
+  },
+  {
+    "op": "sleep",
+    "ms": 3721
+  },
+  {
+    "op": "move",
+    "sel": "#cell-B6",
+    "dur": 700,
+    "mark": "moveB6"
+  },
+  {
+    "op": "sleep",
+    "ms": 2921
+  },
+  {
+    "op": "click",
+    "sel": "#cell-C3",
+    "mark": "clickC3"
+  },
+  {
+    "op": "sleep",
+    "ms": 500
+  },
+  {
+    "op": "eval",
+    "expr": "showBadge('#cell-C3')"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "sleep",
+    "ms": 3221
+  },
+  {
+    "op": "click",
+    "sel": "#cell-B6",
+    "mark": "reselectB6"
+  },
+  {
+    "op": "sleep",
+    "ms": 400
+  },
+  {
+    "op": "type",
+    "text": "=COUNTIF(C2:C5,\"तिरेको\")",
+    "delay": 105,
+    "mark": "typeRight"
+  },
+  {
+    "op": "sleep",
+    "ms": 1271
+  },
+  {
+    "op": "key",
+    "mark": "enterRight"
+  },
+  {
+    "op": "sleep",
+    "ms": 900
+  },
+  {
+    "op": "sleep",
+    "ms": 2531
+  },
+  {
+    "op": "move",
+    "sel": "#cell-E6",
+    "dur": 600,
+    "mark": "moveE6"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-E6",
+    "mark": "clickE6"
+  },
+  {
+    "op": "sleep",
+    "ms": 3371
+  },
+  {
+    "op": "eval",
+    "expr": "keepRange('C2','C5')",
+    "mark": "whyRange"
+  },
+  {
+    "op": "sleep",
+    "ms": 3991
+  },
+  {
+    "op": "move",
+    "sel": "#dots",
+    "dur": 900,
+    "mark": "endHold"
+  },
+  {
+    "op": "eval",
+    "expr": "showEndCard()"
+  },
+  {
+    "op": "sleep",
+    "ms": 1200
+  },
+  {
+    "op": "sleep",
+    "ms": 2131
+  }
+]

@@ -1,0 +1,2 @@
+चार जनाले तिरे, तिर्ने तीन जना मात्र! COUNTA ले भरिएको सबै cell गन्छ, COUNTIF ले सर्त मिल्ने मात्र। =COUNTIF(C2:C5,"तिरेको") लेख्नुस्। Excel बेसिक्स, खबर मिनेट।
+#Excel #ExcelNepali #KhabarMinute #COUNTIF

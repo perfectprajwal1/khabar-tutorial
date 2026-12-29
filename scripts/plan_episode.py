@@ -77,7 +77,10 @@ def plan(ep):
             old_caps.append(cap if isinstance(cap, dict) else {'html': cap, 'dots': i})
 
     t = 0.0
-    scenario = [{'op': 'boot'}]
+    # the caption band is armed from this episode's own timeline, before the clock starts;
+    # a scenario without this step records a reel with an empty band on every frame
+    scenario = [{'op': 'boot'},
+                {'op': 'captions', 'file': 'episodes/%s.timeline.json' % ep}]
     timeline = {'episode': ep, 'lines': [], 'beats': []}
     for i, beat in enumerate(beats):
         last = i == len(beats) - 1
