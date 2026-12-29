@@ -1,0 +1,174 @@
+{
+ "id": "ep06",
+ "title": "AVERAGE: औसत निकाल्ने तरिका (Excel बेसिक्स ०६)",
+ "page": "ep06.html",
+ "scenario": "scenarios/ep06.json",
+ "caption": "out/ep06-caption.txt",
+ "slot": {
+  "w": 918,
+  "h": 660,
+  "x": 81,
+  "y": 1160
+ },
+ "captions": [
+  "तीन जनाको औसत <b>असी</b>, Excel ले साठी देखायो!",
+  "अंक ठीक छ, गल्ती <b>भाग लगाउने</b> ठाउँमा छ।",
+  "जोडलाई <b>चारले</b> भागेको छ, तर अंक तीन जनाको मात्र।",
+  "<code>AVERAGE</code> भित्र अंकको लाइन राख्नुस्।",
+  "<code>Enter</code> थिच्नुस्, अब <b>असी</b> आयो।",
+  "जोड चाहिँ <b>पहिल्यै सही</b> थियो।",
+  "<code>AVERAGE</code> ले जति अंक छ, <b>त्यति जनाले</b> भाग लगाउँछ।",
+  "आफ्नो <code>Excel</code> मा आफ्नो अंकको औसत निकाल्नुस्।"
+ ],
+ "voice": [
+  {
+   "file": "ep06-L1.wav"
+  },
+  {
+   "file": "ep06-L2.wav"
+  },
+  {
+   "file": "ep06-L3.wav"
+  },
+  {
+   "file": "ep06-L4.wav"
+  },
+  {
+   "file": "ep06-L5.wav"
+  },
+  {
+   "file": "ep06-L6.wav"
+  },
+  {
+   "file": "ep06-L7.wav"
+  },
+  {
+   "file": "ep06-L8.wav"
+  }
+ ],
+ "beats": [
+  {
+   "name": "hook",
+   "do": [],
+   "line": "ep06-L1.wav"
+  },
+  {
+   "name": "where",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#cell-B6",
+     "dur": 700,
+     "mark": "moveB6"
+    }
+   ],
+   "line": "ep06-L2.wav"
+  },
+  {
+   "name": "wrong",
+   "do": [
+    {
+     "op": "click",
+     "sel": "#cell-B6",
+     "mark": "clickB6"
+    },
+    {
+     "op": "sleep",
+     "ms": 500
+    },
+    {
+     "op": "eval",
+     "expr": "showBadge('#cell-B6')"
+    },
+    {
+     "op": "sleep",
+     "ms": 700
+    }
+   ],
+   "line": "ep06-L3.wav"
+  },
+  {
+   "name": "move",
+   "do": [
+    {
+     "op": "click",
+     "sel": "#cell-B6",
+     "mark": "reselectB6"
+    },
+    {
+     "op": "sleep",
+     "ms": 400
+    },
+    {
+     "op": "type",
+     "text": "=AVERAGE(B2:B5)",
+     "delay": 105,
+     "mark": "typeRight"
+    }
+   ],
+   "line": "ep06-L4.wav"
+  },
+  {
+   "name": "result",
+   "do": [
+    {
+     "op": "key",
+     "mark": "enterRight"
+    },
+    {
+     "op": "sleep",
+     "ms": 900
+    }
+   ],
+   "line": "ep06-L5.wav"
+  },
+  {
+   "name": "control",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#cell-E6",
+     "dur": 600,
+     "mark": "moveE6"
+    },
+    {
+     "op": "click",
+     "sel": "#cell-E6",
+     "mark": "clickE6"
+    }
+   ],
+   "line": "ep06-L6.wav"
+  },
+  {
+   "name": "why",
+   "do": [
+    {
+     "op": "eval",
+     "expr": "keepRange('B2','B5')",
+     "mark": "whyRange"
+    }
+   ],
+   "line": "ep06-L7.wav"
+  },
+  {
+   "name": "end",
+   "do": [
+    {
+     "op": "move",
+     "sel": "#dots",
+     "dur": 900,
+     "mark": "endHold"
+    },
+    {
+     "op": "eval",
+     "expr": "showEndCard()"
+    },
+    {
+     "op": "sleep",
+     "ms": 1200
+    }
+   ],
+   "line": "ep06-L8.wav"
+  }
+ ]
+}
