@@ -1,0 +1,95 @@
+name: ep05 publish once
+
+# One-off: post ep05 to the Khabar Minute TikTok (Buffer), Instagram and Facebook (Meta),
+# with the committed caption, and record each channel in the ledger as it lands. YouTube is
+# held for its own window, so Buffer's youtube channel is not touched here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PREHOSTED_URL: https://perfectprajwal1.github.io/khabar-tutorial/ep05-final.mp4
+  EP: ep05
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: The hosted video is the file we mean to post
+        run: |
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          curl -sSL --max-time 180 -o /tmp/hosted.mp4 "$PREHOSTED_URL"
+          ls -l /tmp/hosted.mp4
+          ffprobe -v error -show_entries format=duration,size -of csv=p=0 /tmp/hosted.mp4
+          test "$(stat -c%s /tmp/hosted.mp4)" -gt 1000000
+
+      - name: Post to TikTok, Instagram and Facebook, then record what landed
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          src = Path('scripts/publish_episode.py').read_text()
+          assert '\nmain()\n' in src
+          ns = {'__name__': 'pub', '__file__': str(Path('scripts/publish_episode.py').resolve())}
+          exec(compile(src.replace('\nmain()\n', '\n', 1), 'publish_episode', 'exec'), ns)
+          ep = os.environ['EP']
+          url = os.environ['PREHOSTED_URL']
+          spec = json.loads(Path('tutorial/episodes/%s.json' % ep).read_text())
+          text = (Path('tutorial') / spec['caption']).read_text(encoding='utf-8').strip()
+          print('caption:\n%s\n' % text)
+          led_path = Path('assets/posted.json')
+          led = json.loads(led_path.read_text()) if led_path.is_file() else {'posts': []}
+          if any(p['episode'] == ep for p in led['posts']):
+              raise SystemExit('%s already has a ledger entry' % ep)
+          entry = {'episode': ep, 'title': spec['title'], 'url': url,
+                   'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'results': {}}
+          led['posts'].append(entry)
+
+          def mark(channel, value):
+              entry['results'][channel] = value
+              led_path.write_text(json.dumps(led, ensure_ascii=False, indent=1))
+              print('%s: %s' % (channel, 'ok' if value.get('ok') else 'refused: %s' % value.get('error')), flush=True)
+
+          key = os.environ['BUFFER_API_KEY']
+          try:
+              chans = ns['buffer_channels'](key)
+              ch = chans.get('tiktok')
+              if not ch:
+                  mark('tiktok', {'ok': False, 'error': 'no connected tiktok channel'})
+              else:
+                  pid = ns['buffer_post'](key, ch, 'tiktok', text, url, spec['title'])
+                  mark('tiktok', {'ok': True, 'id': pid, 'channel': ch['name']})
+          except (RuntimeError, KeyError) as e:
+              mark('tiktok', {'ok': False, 'error': str(e)[:300]})
+
+          tok = os.environ['IG_TOKEN']
+          for name, fn in (('instagram', ns['instagram']), ('facebook', ns['facebook'])):
+              try:
+                  pid, link = fn(tok, text, url)
+                  mark(name, {'ok': True, 'id': pid, 'url': link})
+              except (RuntimeError, KeyError) as e:
+                  mark(name, {'ok': False, 'error': str(e)[:300]})
+          print(json.dumps(entry['results'], ensure_ascii=False, indent=1))
+          PY
+
+      - name: Commit the ledger
+        run: |
+          git config user.name "khabar-tutorial"
+          git config user.email "khabarminute@gmail.com"
+          git add assets/posted.json
+          if git diff --cached --quiet; then echo "no ledger change"; exit 0; fi
+          git commit -m "ledger: ep05 posted"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
