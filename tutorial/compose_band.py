@@ -51,6 +51,14 @@ def main():
     if abs(bd - nd) > 0.25:
         raise SystemExit('refusing to composite: band is %.2fs but the narration is %.2fs'
                          % (bd, nd))
+    # the model moves the mouth only, so the band is given real motion before it goes in:
+    # one slow zoom ramp per caption window, cut where the caption changes
+    ep = Path(band).parent.name
+    tl = Path(__file__).resolve().parent / 'episodes' / ('%s.timeline.json' % ep)
+    plate = Path('/tmp/band_plate_%s.mp4' % ep)
+    from band_motion import motion_plate
+    motion_plate(band, tl if tl.is_file() else None, plate)
+    band = str(plate)
     m = Path('/tmp/band_mask.png')
     mask(m)
     # inputs: 0 top video, 1 narration, 2 sfx, 3 band, 4 mask
