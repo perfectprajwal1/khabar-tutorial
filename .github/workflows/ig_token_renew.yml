@@ -1,0 +1,32 @@
+name: IG token renew
+# This repo owns its own Instagram long-lived token. Runs every 20 days, which keeps
+# the 60-day token alive, and saves the refreshed value to its own IG_TOKEN secret.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_container:
+        description: "true = create an unpublished container to prove the token works"
+        default: "true"
+      video_url:
+        default: "https://perfectprajwal1.github.io/khabar-tutorial/ep05-final.mp4"
+  schedule:
+    - cron: "0 4 */20 * *"
+permissions:
+  contents: read
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install sealed-box encryption library
+        run: python -m pip install --no-input 'PyNaCl==1.6.0'
+      - name: Refresh and save this repo's Instagram token
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          SECRETS_PAT: ${{ secrets.META_SECRETS_PAT }}
+          DRY_VIDEO_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_container == 'true' && inputs.video_url || '' }}
+        run: python3 scripts/ig_token_renew.py
