@@ -4,8 +4,8 @@ name: Tutorial episode
 # notebook to Kaggle on the KAGGLE_API_TOKEN bearer, wait for the band, collect it, composite
 # it into the layout, and upload the finished mp4 as an artifact.
 #
-# It posts nothing on its own. The publish job runs only when the TUTORIAL_PUBLISH repository
-# variable is 'true'; until pk sets it, a run ends with the artifact and no secret is touched.
+# It posts nothing on its own, and it has no publish job at all: pk's standing instruction on
+# 29 Dec 2026 is that nothing posts from this repo. A run ends with the artifact.
 
 on:
   workflow_dispatch:
@@ -105,47 +105,3 @@ jobs:
             tutorial/rec-${{ inputs.episode }}/progress.log
           retention-days: 14
           if-no-files-found: warn
-
-  publish:
-    # Off until pk turns it on. The variable is the switch; nothing here reads a secret or
-    # reaches a channel while it is unset.
-    needs: build
-    if: vars.TUTORIAL_PUBLISH == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: write          # publish_episode.py hosts the mp4 on the reels branch
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: tutorial-${{ inputs.episode }}
-          path: out
-
-      - name: Tools
-        run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y ffmpeg
-          fi
-          ffmpeg -version | head -1
-
-      - name: Publish to the channels
-        env:
-          EP: ${{ inputs.episode }}
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          IG_TOKEN: ${{ secrets.IG_TOKEN }}
-          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
-          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          TITLE=$(python3 -c "import json,os;print(json.load(open('tutorial/episodes/%s.json'%os.environ['EP']))['title'])")
-          CAPTION=$(python3 -c "import json,os;print(json.load(open('tutorial/episodes/%s.json'%os.environ['EP']))['caption'])")
-          CAPTION="tutorial/$CAPTION"   # episode JSON paths are relative to tutorial/
-          if [ ! -f "$CAPTION" ]; then
-            echo "no caption file at $CAPTION, and publishing needs one written first"
-            exit 1
-          fi
-          python3 scripts/publish_episode.py --video "out/$EP-final.mp4" --episode "$EP" \
-            --title "$TITLE" --caption-file "$CAPTION"
