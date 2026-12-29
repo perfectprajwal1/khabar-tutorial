@@ -65,16 +65,17 @@ def plan(ep):
     # captions already authored for this episode: the words stay, the windows follow the audio.
     # A new episode has no timeline yet, so the same words can come from `captions` in its spec
     # (one entry per line, an html string or {html, dots}); both routes are re-timed the same way.
+    # the episode spec is what a person authored, so its words win; the timeline's own captions
+    # are only the fallback for an episode that carries none in its spec
     old_caps = []
+    for i, cap in enumerate(spec.get('captions') or []):
+        old_caps.append(cap if isinstance(cap, dict) else {'html': cap, 'dots': i})
     plan_file = T / 'episodes' / ('%s.timeline.json' % ep)
-    if plan_file.is_file():
+    if not old_caps and plan_file.is_file():
         try:
             old_caps = json.loads(plan_file.read_text()).get('captions') or []
         except ValueError:
             old_caps = []
-    if not old_caps:
-        for i, cap in enumerate(spec.get('captions') or []):
-            old_caps.append(cap if isinstance(cap, dict) else {'html': cap, 'dots': i})
 
     t = 0.0
     # the caption band is armed from this episode's own timeline, before the clock starts;
