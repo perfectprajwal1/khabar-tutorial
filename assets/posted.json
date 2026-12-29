@@ -59,8 +59,10 @@
      "error": "401 {\"error\":{\"message\":\"Error validating access token: Session has expired on Saturday, 19-Dec-26 01:00:00 PST. The current time is Monday, 28-Dec-26 22:58:39 PST.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":463,\"fbtrace_id\":\"AfgIgsOs8DLUsmGJ-aUA7cj\"}}"
     },
     "facebook": {
-     "ok": false,
-     "error": "401 {\"error\":{\"message\":\"Error validating access token: Session has expired on Saturday, 19-Dec-26 01:00:00 PST. The current time is Monday, 28-Dec-26 22:58:39 PST.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":463,\"fbtrace_id\":\"A3j2cD3ClnAIk9iIBgaPTAc\"}}"
+     "ok": true,
+     "id": "6b335a7d5a6ad1030a2b366e",
+     "channel": "Khabar Minute",
+     "url": "https://facebook.com/1404139492777541_122138513553497519"
     }
    }
   }
