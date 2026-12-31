@@ -114,9 +114,20 @@ def main():
     ap.add_argument('episode')
     ap.add_argument('--band', choices=['push', 'collect'], default=None)
     ap.add_argument('--no-band', action='store_true')
+    ap.add_argument('--narration-only', action='store_true',
+                    help='write voice/<ep>-narration.wav and .mp3 from the committed lines and the '
+                         'timeline, without recording; the CI build needs those files before it starts')
     a = ap.parse_args()
     spec = json.loads((T / 'episodes' / ('%s.json' % a.episode)).read_text())
     rec = 'rec-%s' % a.episode
+
+    if a.narration_only:
+        # the workflow checks for these files before step 1, and step 1 rewrites them, so a new
+        # episode needs them committed first. Only the timeline and the line WAVs are involved.
+        narration(spec, None, T / 'voice' / ('%s-narration.wav' % a.episode))
+        sh(['ffmpeg', '-y', '-v', 'error', '-i', 'voice/%s-narration.wav' % a.episode,
+            '-ac', '1', '-ar', '16000', '-b:a', '64k', 'voice/%s-narration.mp3' % a.episode])
+        return
 
     if a.band in (None, 'push'):
         env = dict(os.environ)
