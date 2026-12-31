@@ -1,0 +1,117 @@
+[
+  {
+    "op": "boot"
+  },
+  {
+    "op": "captions",
+    "file": "episodes/ep06.timeline.json"
+  },
+  {
+    "op": "sleep",
+    "ms": 4281
+  },
+  {
+    "op": "move",
+    "sel": "#cell-B6",
+    "dur": 700,
+    "mark": "moveB6"
+  },
+  {
+    "op": "sleep",
+    "ms": 3441
+  },
+  {
+    "op": "click",
+    "sel": "#cell-B6",
+    "mark": "clickB6"
+  },
+  {
+    "op": "sleep",
+    "ms": 500
+  },
+  {
+    "op": "eval",
+    "expr": "showBadge('#cell-B6')"
+  },
+  {
+    "op": "sleep",
+    "ms": 700
+  },
+  {
+    "op": "sleep",
+    "ms": 4621
+  },
+  {
+    "op": "click",
+    "sel": "#cell-B6",
+    "mark": "reselectB6"
+  },
+  {
+    "op": "sleep",
+    "ms": 400
+  },
+  {
+    "op": "type",
+    "text": "=AVERAGE(B2:B5)",
+    "delay": 105,
+    "mark": "typeRight"
+  },
+  {
+    "op": "sleep",
+    "ms": 1416
+  },
+  {
+    "op": "key",
+    "mark": "enterRight"
+  },
+  {
+    "op": "sleep",
+    "ms": 900
+  },
+  {
+    "op": "sleep",
+    "ms": 2491
+  },
+  {
+    "op": "move",
+    "sel": "#cell-E6",
+    "dur": 600,
+    "mark": "moveE6"
+  },
+  {
+    "op": "click",
+    "sel": "#cell-E6",
+    "mark": "clickE6"
+  },
+  {
+    "op": "sleep",
+    "ms": 2051
+  },
+  {
+    "op": "eval",
+    "expr": "keepRange('B2','B5')",
+    "mark": "whyRange"
+  },
+  {
+    "op": "sleep",
+    "ms": 4831
+  },
+  {
+    "op": "move",
+    "sel": "#dots",
+    "dur": 900,
+    "mark": "endHold"
+  },
+  {
+    "op": "eval",
+    "expr": "showEndCard()"
+  },
+  {
+    "op": "sleep",
+    "ms": 1200
+  },
+  {
+    "op": "sleep",
+    "ms": 2211
+  }
+]
